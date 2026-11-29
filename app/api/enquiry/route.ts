@@ -1,5 +1,35 @@
 import { NextResponse } from "next/server";
-import { enquirySchema } from "@/lib/validation";
+import { createClient } from "@supabase/supabase-js";
+import { enquirySchema, type EnquiryInput } from "@/lib/validation";
+
+// Every validated enquiry is saved to public.enquiries in Supabase (provisioned
+// through the Vercel Marketplace; table in supabase/migrations). The secret key
+// is server-only and bypasses Row Level Security, which keeps the browser's
+// public keys out of that table entirely.
+function enquiryStore() {
+  const url = process.env.SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+function toRow(e: EnquiryInput) {
+  return {
+    full_name: e.fullName,
+    email: e.email,
+    phone: e.phone,
+    destination: e.destination,
+    trek: e.trek || null,
+    travel_date: e.travelDate || null,
+    travellers: e.travellers,
+    experience: e.experience,
+    requests: e.requests || null,
+    message: e.message || null,
+  };
+}
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -28,7 +58,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Spam detected" }, { status: 400 });
   }
 
+  const store = enquiryStore();
   const integrationConfigured =
+    !!store ||
     !!process.env.ENQUIRY_WEBHOOK_URL ||
     !!process.env.ENQUIRY_EMAIL_API_KEY;
 
@@ -50,6 +82,21 @@ export async function POST(request: Request) {
     );
   }
 
+  if (store) {
+    const { error } = await store.from("enquiries").insert(toRow(parsed.data));
+    if (error) {
+      console.error("[enquiry] save failed:", error.message);
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "We couldn't save your enquiry just now. Please email support@mountainhigh.in.",
+        },
+        { status: 502 }
+      );
+    }
+  }
+
   try {
     if (process.env.ENQUIRY_WEBHOOK_URL) {
       await fetch(process.env.ENQUIRY_WEBHOOK_URL, {
@@ -64,14 +111,18 @@ export async function POST(request: Request) {
     }
   } catch (err) {
     console.error("[enquiry] forward failed", err);
-    return NextResponse.json(
-      {
-        ok: false,
-        error:
-          "Your enquiry was received but we couldn't forward it. Please email support@mountainhigh.in.",
-      },
-      { status: 502 }
-    );
+    // Already saved in Supabase, so the enquiry isn't lost; only fail when
+    // the webhook was the sole destination.
+    if (!store) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Your enquiry was received but we couldn't forward it. Please email support@mountainhigh.in.",
+        },
+        { status: 502 }
+      );
+    }
   }
 
   return NextResponse.json({ ok: true });

@@ -78,32 +78,40 @@ automatically.
 ## Environment variables
 
 See `.env.example`. The site runs without any of them, but the enquiry form
-needs one of the following to actually deliver mail:
+needs one of the following to actually deliver an enquiry:
 
+- **Supabase** (connected): `SUPABASE_URL` + `SUPABASE_SECRET_KEY`, provisioned
+  through the Vercel Marketplace. Every enquiry is saved to `public.enquiries`
+  (see `supabase/migrations`); read them in the Supabase dashboard, opened from
+  the Vercel project's Storage tab. Run `npx vercel env pull .env.local` to get
+  the variables locally.
 - `ENQUIRY_WEBHOOK_URL` — any HTTPS endpoint accepting a JSON POST.
 - `ENQUIRY_EMAIL_API_KEY` — reserved for a future transactional-email
   provider. **Note:** the provider call still needs to be wired into
   `app/api/enquiry/route.ts`.
 
-Without either, `/api/enquiry` returns `503 { pendingIntegration: true }` and
-the UI tells the user that delivery is being set up — no fake confirmations.
+Without any of them, `/api/enquiry` returns `503 { pendingIntegration: true }`
+and the UI tells the user that delivery is being set up — no fake confirmations.
+
+Photos: `next.config.ts` allows images from Cloudinary (`res.cloudinary.com/trqe8zmb`).
+Upload real trip photos there and paste their delivery URLs into `/data`.
 
 ## Deployment
 
-The app is ready to deploy to Vercel out of the box:
+The Vercel project is `mountainhigh/mountainhigh` (team `mountainhigh`). With the
+GitHub repo connected, every push to `main` deploys to production and every
+other branch gets a preview. From the CLI:
 
 ```bash
-vercel          # preview
-vercel --prod   # production
+npx vercel          # preview
+npx vercel --prod   # production
 ```
-
-Set the `ENQUIRY_*` environment variables in the Vercel dashboard before
-going live.
 
 ## Remaining integrations
 
-1. **Enquiry delivery** — wire `ENQUIRY_WEBHOOK_URL` (or add a Resend /
-   Postmark client to `app/api/enquiry/route.ts`).
+1. **Enquiry notifications** — enquiries are saved in Supabase, but nobody is
+   notified yet. Add an email (Resend / Postmark) or `ENQUIRY_WEBHOOK_URL` so
+   new enquiries reach someone's inbox.
 2. **Contact details** — email, WhatsApp number, business address and social
    links are placeholders. Replace in `components/layout/site-footer.tsx` and
    `app/contact/page.tsx`.

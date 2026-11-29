@@ -25,6 +25,13 @@ const nextConfig: NextConfig = {
         hostname: "kedhar-components.pages.dev",
         pathname: "/himal-journeys-template/**",
       },
+      // Mountain High's own photos, uploaded to Cloudinary (cloud "trqe8zmb").
+      // Paste an image's delivery URL into /data to use it.
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/trqe8zmb/**",
+      },
     ],
   },
 };
