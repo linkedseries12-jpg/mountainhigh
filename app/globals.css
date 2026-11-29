@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+/* ---------- Brand tokens ----------
+   The Himal Journeys template palette (see components/journeys/TEMPLATE-LICENSE.md).
+   The old token names stay, so every utility already in the markup
+   (bg-forest, text-ember, text-charcoal …) picks up the new values:
+   forest = the template's deep navy, charcoal = its ink, bone = white,
+   stone = its soft grey, sage = its muted grey, ember = its blue accent. */
+@theme {
+  --color-forest: #0e1422;
+  --color-forest-dark: #0a0f1a;
+  --color-charcoal: #0f141c;
+  --color-bone: #ffffff;
+  --color-stone: #e9ebef;
+  --color-sage: #6b717c;
+  --color-ember: #2f6bff;
+  --color-ember-dark: #1f54e0;
+  --color-navy: #1b2236;
+  /* Error state only (form fields, error messages, the failed-submit alert),
+     so errors never read as the blue accent. 4.8:1 and 6.6:1 on white. */
+  --color-danger: #d92d20;
+  --color-danger-dark: #b42318;
+
+  /* Inter Tight for everything, Playfair Display italic for accents. */
+  --font-display: var(--font-hj-sans), "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-accent: var(--font-hj-serif), "Playfair Display", Georgia, serif;
+  --font-sans: var(--font-hj-sans), "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---------- Base ---------- */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0f141c;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.01em;
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+/* The template's accent: an italic phrase inside a heading is set in Playfair. */
+:is(h1, h2, h3, h4, h5) :is(em, .italic) {
+  font-family: var(--font-accent);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ---------- Scroll reveal: hidden starting state. RevealScript plays the
+   entrance with the Web Animations API, so the markup is never edited and
+   hydration stays clean. It moves `translate`, not `transform`, so
+   .card-lift's hover lift still composes on top.                    ---------- */
+.reveal,
+[data-stagger] > * {
+  opacity: 0;
+  translate: 0 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  [data-stagger] > * {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+/* ---------- Primary CTA polish: a single, slow light-sweep on hover.
+   Motion-design skill, style-rules.md: small celebratory details on
+   payoff beats. One continuous direction, no reversal.               ---------- */
+.btn-sweep {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(245, 243, 237, 0.35) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+.btn-sweep:hover::after,
+.btn-sweep:focus-visible::after {
+  transform: translateX(120%);
+}
+
+/* ---------- Card lift: subtle single-direction rise on hover.        ---------- */
+.card-lift {
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 60px -32px rgba(23, 27, 24, 0.35);
+}
+
+/* ---------- Hairline rule, used as an editorial section accent.      ---------- */
+.rule {
+  display: inline-block;
+  width: 2.5rem;
+  height: 1px;
+  background: currentColor;
+  vertical-align: middle;
+  opacity: 0.4;
+  margin-right: 0.75rem;
+}
+
+@keyframes slow-zoom {
+  from { transform: scale(1.05); }
+  to   { transform: scale(1.15); }
+}
+.animate-slow-zoom {
+  animation: slow-zoom 18s ease-out forwards;
+}
+
+/* ---------- Drone reveal: the hero's one authored motion moment.
+   A single-direction cinematic drift — scale, translate, and a settling
+   exposure — that reads as a drone climbing and pushing toward the ridge.
+   26s, editorial easing, forwards; globals.css above disables it under
+   prefers-reduced-motion.                                           ---------- */
+@keyframes drone-reveal {
+  0% {
+    transform: scale(1.08) translate3d(-2%, 3%, 0);
+    filter: brightness(0.88) contrast(1.02) saturate(0.95);
+  }
+  50% {
+    transform: scale(1.11) translate3d(-0.5%, 0.5%, 0);
+    filter: brightness(0.96) contrast(1.01) saturate(0.98);
+  }
+  100% {
+    transform: scale(1.18) translate3d(2%, -4%, 0);
+    filter: brightness(1) contrast(1) saturate(1);
+  }
+}
+.animate-drone-reveal {
+  animation: drone-reveal 26s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  will-change: transform, filter;
+  transform-origin: 50% 55%;
+}
+
+/* ---------- Scroll hint (used only by the old home hero in
+   components/sections/hero.tsx, which nothing renders now): a single-direction
+   loop that always travels down and fades out before cycling.      ---------- */
+@keyframes scroll-hint {
+  0%   { transform: translateY(-4px); opacity: 0; }
+  30%  { transform: translateY(0);    opacity: 1; }
+  70%  { transform: translateY(6px);  opacity: 1; }
+  100% { transform: translateY(10px); opacity: 0; }
+}
+.animate-scroll-hint {
+  animation: scroll-hint 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* In the components layer so a utility on the wrapper (e.g. `[&_p]:text-bone/85`
+   on a dark panel) can still override the colour. */
+@layer components {
+  .prose-editorial p {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: #3b414c;
+  }
+  .prose-editorial p + p { margin-top: 1.25rem; }
+}

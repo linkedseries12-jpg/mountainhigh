@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T00:00:00.000Z",
+  "title": "Design System: Mountain High Trekking",
+  "extensions": {
+    "provenance": {
+      "template": "Himal Journeys Template by Kedhareswer Naidu (MIT)",
+      "licenseFile": "components/journeys/TEMPLATE-LICENSE.md",
+      "note": "Layout, styling and motion come from the template; all copy and data are Mountain High's own. Token names (forest, ember, bone, stone, sage, charcoal) are historical and carry the template's values."
+    },
+    "colorMeta": {
+      "charcoal": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#0f141c",
+        "tonalRamp": ["oklch(10% 0.01 262)", "oklch(18% 0.015 262)", "oklch(26% 0.015 262)", "oklch(38% 0.015 262)", "oklch(52% 0.013 262)", "oklch(68% 0.01 262)", "oklch(84% 0.006 262)", "oklch(96% 0.003 262)"]
+      },
+      "bone": {
+        "role": "primary",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": ["oklch(20% 0 0)", "oklch(36% 0 0)", "oklch(52% 0 0)", "oklch(68% 0 0)", "oklch(82% 0 0)", "oklch(92% 0 0)", "oklch(97% 0 0)", "oklch(100% 0 0)"]
+      },
+      "ember": {
+        "role": "secondary",
+        "displayName": "Blue",
+        "canonical": "#2f6bff",
+        "tonalRamp": ["oklch(22% 0.09 264)", "oklch(32% 0.14 264)", "oklch(42% 0.19 264)", "oklch(52% 0.22 264)", "oklch(58% 0.22 264)", "oklch(70% 0.15 264)", "oklch(84% 0.08 264)", "oklch(96% 0.02 264)"]
+      },
+      "ember-dark": {
+        "role": "secondary",
+        "displayName": "Blue Deep",
+        "canonical": "#1f54e0",
+        "tonalRamp": ["oklch(18% 0.08 266)", "oklch(28% 0.13 266)", "oklch(38% 0.18 266)", "oklch(48% 0.21 266)", "oklch(56% 0.2 266)", "oklch(68% 0.14 266)", "oklch(82% 0.07 266)", "oklch(95% 0.02 266)"]
+      },
+      "forest": {
+        "role": "tertiary",
+        "displayName": "Navy Night",
+        "canonical": "#0e1422",
+        "tonalRamp": ["oklch(10% 0.02 265)", "oklch(19% 0.03 265)", "oklch(28% 0.035 265)", "oklch(40% 0.035 265)", "oklch(54% 0.03 265)", "oklch(70% 0.022 265)", "oklch(85% 0.012 265)", "oklch(96% 0.005 265)"]
+      },
+      "forest-dark": {
+        "role": "tertiary",
+        "displayName": "Navy Night Deep",
+        "canonical": "#0a0f1a",
+        "tonalRamp": ["oklch(8% 0.015 265)", "oklch(16% 0.025 265)", "oklch(25% 0.03 265)", "oklch(37% 0.03 265)", "oklch(51% 0.026 265)", "oklch(68% 0.02 265)", "oklch(84% 0.01 265)", "oklch(95% 0.004 265)"]
+      },
+      "navy": {
+        "role": "tertiary",
+        "displayName": "Navy Accent",
+        "canonical": "#1b2236",
+        "tonalRamp": ["oklch(14% 0.03 270)", "oklch(25% 0.04 270)", "oklch(34% 0.045 270)", "oklch(46% 0.045 270)", "oklch(60% 0.04 270)", "oklch(74% 0.03 270)", "oklch(87% 0.016 270)", "oklch(97% 0.005 270)"]
+      },
+      "accent-on-dark": {
+        "role": "tertiary",
+        "displayName": "Periwinkle",
+        "canonical": "#b9c8ff",
+        "tonalRamp": ["oklch(26% 0.06 275)", "oklch(38% 0.09 275)", "oklch(50% 0.11 275)", "oklch(62% 0.11 275)", "oklch(74% 0.1 275)", "oklch(83% 0.08 275)", "oklch(91% 0.045 275)", "oklch(97% 0.015 275)"]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Danger",
+        "canonical": "#d92d20",
+        "tonalRamp": ["oklch(22% 0.08 28)", "oklch(32% 0.13 28)", "oklch(43% 0.17 28)", "oklch(53% 0.2 28)", "oklch(58% 0.21 28)", "oklch(70% 0.15 28)", "oklch(85% 0.07 28)", "oklch(97% 0.015 28)"]
+      },
+      "danger-dark": {
+        "role": "tertiary",
+        "displayName": "Danger Deep",
+        "canonical": "#b42318",
+        "tonalRamp": ["oklch(19% 0.07 29)", "oklch(28% 0.11 29)", "oklch(38% 0.15 29)", "oklch(47% 0.18 29)", "oklch(53% 0.19 29)", "oklch(66% 0.14 29)", "oklch(82% 0.07 29)", "oklch(96% 0.015 29)"]
+      },
+      "sage": {
+        "role": "neutral",
+        "displayName": "Mute",
+        "canonical": "#6b717c",
+        "tonalRamp": ["oklch(16% 0.01 260)", "oklch(28% 0.013 260)", "oklch(40% 0.015 260)", "oklch(54% 0.016 260)", "oklch(66% 0.013 260)", "oklch(78% 0.01 260)", "oklch(89% 0.006 260)", "oklch(97% 0.002 260)"]
+      },
+      "stone": {
+        "role": "neutral",
+        "displayName": "Stone",
+        "canonical": "#e9ebef",
+        "tonalRamp": ["oklch(20% 0.006 265)", "oklch(34% 0.007 265)", "oklch(50% 0.008 265)", "oklch(66% 0.007 265)", "oklch(80% 0.006 265)", "oklch(90% 0.005 265)", "oklch(94% 0.004 265)", "oklch(98% 0.002 265)"]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft",
+        "canonical": "#f2f3f5",
+        "tonalRamp": ["oklch(22% 0.004 265)", "oklch(36% 0.005 265)", "oklch(52% 0.005 265)", "oklch(68% 0.005 265)", "oklch(82% 0.004 265)", "oklch(92% 0.003 265)", "oklch(96.5% 0.003 265)", "oklch(99% 0.001 265)"]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "#f3f4f6",
+        "tonalRamp": ["oklch(22% 0.004 265)", "oklch(36% 0.005 265)", "oklch(52% 0.005 265)", "oklch(68% 0.005 265)", "oklch(82% 0.004 265)", "oklch(92% 0.003 265)", "oklch(96.8% 0.003 265)", "oklch(99% 0.001 265)"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#e7e8eb",
+        "tonalRamp": ["oklch(20% 0.005 265)", "oklch(34% 0.006 265)", "oklch(50% 0.006 265)", "oklch(66% 0.006 265)", "oklch(80% 0.005 265)", "oklch(89% 0.004 265)", "oklch(93.5% 0.004 265)", "oklch(98% 0.002 265)"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Home hero H1 only. Inter Tight 500, centred, with a cycling Playfair italic word." },
+      "page-title": { "displayName": "Page Title", "purpose": "Inner-page hero H1 (PageHero). Centred, balanced wrap, optional Playfair accent; 'md' size for long journal titles." },
+      "headline": { "displayName": "Headline", "purpose": "Section H2 (SectionTitle). Closes on a Playfair italic accent phrase. Home sections run larger: clamp(40px, 6vw, 88px)." },
+      "title": { "displayName": "Title", "purpose": "Card and tile H3: treks, destinations, philosophy, journal. 600 weight, 22–28px." },
+      "accent": { "displayName": "Accent", "purpose": "Playfair Display italic 600. Only ever the closing phrase of a heading; Navy Accent on white, Periwinkle on dark." },
+      "body": { "displayName": "Body", "purpose": "Ledes and card copy in Mute; .prose-editorial paragraphs at 17px / 1.7 in #3b414c." },
+      "label": { "displayName": "Pill Label", "purpose": "Section pills, glass hero labels, fact-tile headings, form-field labels. Uppercase, 600, 0.08em." }
+    },
+    "shadows": [
+      { "name": "card", "value": "0 26px 50px -24px rgba(15, 20, 40, 0.55)", "purpose": "Coverflow trek cards at rest; the centred card deepens to 0 44px 70px -26px rgba(15, 20, 40, 0.6)." },
+      { "name": "cta", "value": "0 18px 40px -18px rgba(0, 0, 0, 0.6)", "purpose": "White pill buttons on photographs and navy; hover 0 26px 50px -20px rgba(0, 0, 0, 0.7) with a 2px lift." },
+      { "name": "button-blue", "value": "0 18px 40px -22px rgba(47, 107, 255, 0.7)", "purpose": "Blue primary button." },
+      { "name": "nav-pill", "value": "0 12px 40px -18px rgba(15, 20, 40, 0.35), inset 0 0 0 1px rgba(15, 20, 40, 0.06)", "purpose": "The floating glass nav once the opening section has scrolled past." },
+      { "name": "overlay", "value": "0 30px 60px -28px rgba(15, 20, 40, 0.45)", "purpose": "Mobile menu dropdown." },
+      { "name": "sheet", "value": "0 50px 100px -30px rgba(0, 0, 0, 0.6)", "purpose": "Trek detail sheet over its blurred veil." },
+      { "name": "glass-hairline", "value": "inset 0 0 0 1px rgba(255, 255, 255, 0.22)", "purpose": "Inset hairline on every glass element over photography, paired with backdrop-filter blur(8–16px)." }
+    ],
+    "motion": [
+      { "name": "ease-template", "value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "The template's easing for nav morphs, reveals, hovers and the sheet." },
+      { "name": "ease-reveal-inner", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Inner-page .reveal entrances, played with the Web Animations API by components/ui/reveal-script.tsx." },
+      { "name": "duration-reveal", "value": "900ms–1100ms", "purpose": "Rise 34px out of a 6px blur ([data-rv]), staggered with --rd." },
+      { "name": "duration-rise", "value": "1100ms", "purpose": "Headline words rise out of a 10px blur (.hj-rise)." },
+      { "name": "duration-hero-zoom", "value": "2400ms", "purpose": "Hero photo settles from scale 1.14 on load; parallaxes on scroll after that." },
+      { "name": "duration-nav-morph", "value": "700ms", "purpose": "Nav bar morphs into the floating pill." },
+      { "name": "duration-sheet", "value": "700ms", "purpose": "Trek card grows into the detail sheet and back." },
+      { "name": "duration-counter", "value": "1800ms", "purpose": "Rolling digit columns, cubic-bezier(0.16, 1, 0.3, 1), 110ms per-digit stagger." },
+      { "name": "cycle-phrase", "value": "3400ms", "purpose": "Hero accent word cycles; stops off-screen, in hidden tabs and under reduced motion." },
+      { "name": "cycle-coverflow", "value": "4800ms", "purpose": "Coverflow autoplay; pauses on hover, drag, open sheet, off-screen, reduced motion." },
+      { "name": "spring-coverflow", "value": "k 120, c 21", "purpose": "Damped spring moving the coverflow." },
+      { "name": "spring-nav-ink", "value": "leading 420/34, trailing 150/17", "purpose": "The nav ink pill's two edges." }
+    ],
+    "breakpoints": [
+      { "name": "mobile-footer", "value": "520px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "stack", "value": "860px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "nav-fold", "value": "1100px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button (Blue)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Blue pill. Reads on white and on navy panels. Lifts 2px on hover and the arrow nudges right.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Plan Your Adventure <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 48px; padding: 0 1.5rem; border-radius: 9999px; background: #2f6bff; color: #ffffff; font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none; box-shadow: 0 18px 40px -22px rgba(47,107,255,0.7); transition: transform 500ms cubic-bezier(0.2,0.8,0.2,1), background-color 500ms cubic-bezier(0.2,0.8,0.2,1); } .ds-btn-primary svg { width: 16px; height: 16px; transition: transform 500ms cubic-bezier(0.2,0.8,0.2,1); } .ds-btn-primary:hover { background: #1f54e0; transform: translateY(-2px); } .ds-btn-primary:hover svg { transform: translateX(2px); } .ds-btn-primary:focus-visible { outline: 2px solid #2f6bff; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button (Ink)",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ink pill for light surfaces; hover fills blue.",
+      "html": "<button class=\"ds-btn-secondary\">Start an enquiry</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 1.5rem; border: 0; border-radius: 9999px; background: #0f141c; color: #ffffff; font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; cursor: pointer; box-shadow: 0 18px 40px -22px rgba(15,20,40,0.6); transition: transform 500ms cubic-bezier(0.2,0.8,0.2,1), background-color 500ms cubic-bezier(0.2,0.8,0.2,1); } .ds-btn-secondary:hover { background: #2f6bff; transform: translateY(-2px); } .ds-btn-secondary:focus-visible { outline: 2px solid #2f6bff; outline-offset: 3px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "1.6px inset ink ring; inverts to an ink fill on hover.",
+      "html": "<button class=\"ds-btn-ghost\">About Sikkim</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 1.5rem; border: 0; border-radius: 9999px; background: transparent; color: #0f141c; box-shadow: inset 0 0 0 1.6px #0f141c; font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; transition: background-color 500ms cubic-bezier(0.2,0.8,0.2,1), color 500ms cubic-bezier(0.2,0.8,0.2,1); } .ds-btn-ghost:hover { background: #0f141c; color: #ffffff; } .ds-btn-ghost:focus-visible { outline: 2px solid #2f6bff; outline-offset: 3px; }"
+    },
+    {
+      "name": "Section Pill",
+      "kind": "custom",
+      "refersTo": "section-pill",
+      "description": "Opens every section. Fill is 7% of the surrounding text colour, so it works on white and on navy.",
+      "html": "<span class=\"ds-pill-label\">Our philosophy</span>",
+      "css": ".ds-pill-label { display: inline-flex; align-items: center; height: 36px; padding: 0 1.5rem; border-radius: 9999px; background: color-mix(in oklab, currentColor 7%, transparent); color: #0f141c; font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }"
+    },
+    {
+      "name": "Glass Label",
+      "kind": "chip",
+      "refersTo": "section-pill",
+      "description": "The section pill as it appears on photography: translucent white, inset hairline, backdrop blur.",
+      "html": "<span class=\"ds-glass\">West Sikkim, India</span>",
+      "css": ".ds-glass { display: inline-flex; align-items: center; height: 38px; padding: 0 1.5rem; border-radius: 9999px; background: rgba(255,255,255,0.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #ffffff; font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }"
+    },
+    {
+      "name": "Accent Headline",
+      "kind": "custom",
+      "refersTo": "headline",
+      "description": "Tight Inter Tight headline closing on a Playfair Display italic phrase in Navy Accent.",
+      "html": "<h2 class=\"ds-headline\">Travel deeper. <em>Leave lighter.</em></h2>",
+      "css": ".ds-headline { margin: 0; font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif; font-size: clamp(36px, 4.8vw, 68px); font-weight: 500; line-height: 1.06; letter-spacing: -0.045em; color: #0f141c; } .ds-headline em { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 600; letter-spacing: -0.02em; color: #1b2236; }"
+    },
+    {
+      "name": "Destination Tile",
+      "kind": "card",
+      "refersTo": "tile",
+      "description": "30px photo tile with a glass region chip, name, tagline and an arrow disc that scales in on hover.",
+      "html": "<a href=\"#\" class=\"ds-tile\"><img src=\"https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1200&q=80\" alt=\"\"/><span class=\"ds-tile-chip\">Northeast India</span><span class=\"ds-tile-go\" aria-hidden=\"true\">→</span><div class=\"ds-tile-body\"><h3>Sikkim</h3><p>High passes, hidden valleys and the living shadow of Kanchenjunga.</p></div></a>",
+      "css": ".ds-tile { position: relative; isolation: isolate; display: block; height: 380px; overflow: hidden; border-radius: 30px; background: #273049; color: #ffffff; text-decoration: none; font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif; } .ds-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1400ms cubic-bezier(0.2,0.8,0.2,1); } .ds-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,14,30,0.12) 0%, rgba(10,14,30,0) 30%, rgba(10,14,30,0.28) 58%, rgba(10,14,30,0.7) 100%); } .ds-tile-chip { position: absolute; z-index: 1; top: 18px; left: 18px; padding: 7px 13px; border-radius: 9999px; font-size: 11.5px; background: rgba(255,255,255,0.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28); backdrop-filter: blur(8px); } .ds-tile-go { position: absolute; z-index: 1; top: 12px; right: 12px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 9999px; background: #ffffff; color: #0f141c; transform: scale(0.6); opacity: 0; transition: transform 550ms cubic-bezier(0.2,0.8,0.2,1), opacity 300ms; } .ds-tile-body { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 24px 26px 26px; } .ds-tile-body h3 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; } .ds-tile-body p { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: rgba(255,255,255,0.85); } .ds-tile:hover img { transform: scale(1.05); } .ds-tile:hover .ds-tile-go { transform: none; opacity: 1; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "White field, 16px radius, hairline border that moves to navy night on focus. In error the border and a 12px message turn Danger (add .is-error).",
+      "html": "<div class=\"ds-field\"><label for=\"full-name\" class=\"ds-field-label\">Full name<span class=\"ds-field-required\">*</span></label><input id=\"full-name\" type=\"text\" class=\"ds-field-input\" placeholder=\"Your name\"/></div>",
+      "css": ".ds-field { display: block; font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif; } .ds-field-label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(15,20,28,0.7); } .ds-field-required { margin-left: 0.25rem; color: #2f6bff; } .ds-field-input { margin-top: 0.5rem; display: block; width: 100%; padding: 0.75rem 1rem; background: #ffffff; color: #0f141c; font: inherit; font-size: 16px; border: 1px solid rgba(15,20,28,0.2); border-radius: 16px; outline: none; transition: border-color 250ms cubic-bezier(0.2,0.8,0.2,1); } .ds-field-input::placeholder { color: rgba(15,20,28,0.4); } .ds-field-input:focus { border-color: #0e1422; } .ds-field.is-error .ds-field-input, .ds-field.is-error .ds-field-input:focus { border-color: #d92d20; } .ds-field-error { margin-top: 6px; font-size: 12px; color: #d92d20; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Above the Clouds",
+    "overview": "The site is built on the Himal Journeys template by Kedhareswer Naidu (MIT; notice in components/journeys/TEMPLATE-LICENSE.md). The template supplies the layout, styling and motion; every word, number and trek is Mountain High's own. The system is bright and airy rather than editorial: white paper, near-black ink, one blue accent, and photography that does the emotional work.\n\nType is a single family, Inter Tight, set tight and medium-weight at display sizes. Almost every headline ends in a phrase set in Playfair Display italic. That accent is the system's voice. Everything that is a label is a soft rounded pill. Everything that holds content is a rounded tile (26–30px). Anything sitting on a photograph is frosted glass.\n\nMotion is a large part of the template. Text rises in out of a blur, the hero photo settles from a slow zoom and parallaxes, the nav morphs from a bar into a floating pill, and interactive pieces (coverflow, nav ink pill, switch knob) move on damped springs. All of it collapses to an instant under prefers-reduced-motion.",
+    "keyCharacteristics": [
+      "White paper, ink type, one blue accent (#2f6bff); deep navy (#0e1422) for dark tiles and the footer.",
+      "Inter Tight everywhere, with a Playfair Display italic accent closing most headlines.",
+      "Soft pill labels open every section; pill buttons; 26px cards, 30px tiles and panels, 16px fields.",
+      "Glass (translucent white with an inset hairline and backdrop blur) on photographs.",
+      "Blur-in entrances, spring-driven interaction, reduced-motion respected throughout.",
+      "Honest absence: unverified trek details read 'Coming soon', never an invented number."
+    ],
+    "rules": [
+      { "name": "The One Blue Rule", "body": "Blue is the only chromatic accent in the interface. It marks action and interactive state: a primary button, a hover, a switch that is on, a focus ring, a required-field asterisk. It never colours body copy, headings, borders-as-decoration or large background areas. Photography supplies every other colour. Danger red is not an accent: it appears only when something has gone wrong.", "section": "colors" },
+      { "name": "The Ink-Not-Black Rule", "body": "Type and dark fills are ink (#0f141c) or navy night (#0e1422), never pure black.", "section": "colors" },
+      { "name": "The Accent Phrase Rule", "body": "A headline is tight Inter Tight that closes on a Playfair Display italic phrase, coloured Navy Accent on white and Periwinkle on dark. One accent per heading, always the closing words.", "section": "typography" },
+      { "name": "The One Family Rule", "body": "Inter Tight does every job; Playfair appears only as the italic accent. No third face.", "section": "typography" },
+      { "name": "The Glass-on-Photo Rule", "body": "Anything laid over a photograph is glass: translucent white fill, inset white hairline, backdrop blur. Never a solid fill on a photo.", "section": "elevation" },
+      { "name": "The Inset-Panel Rule", "body": "Colour never runs edge to edge except in heroes and the footer. A tinted section is a panel inset from the viewport edge with 30px corners, so it reads as one of the template's tiles.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do close headlines with a Playfair italic phrase, one per heading. The Accent Phrase Rule.",
+      "Do open sections with a soft pill label, then headline, then lede.",
+      "Do keep blue for action and state only. The One Blue Rule.",
+      "Do put glass, not solid fills, on photographs. The Glass-on-Photo Rule.",
+      "Do draw tinted sections as inset 30px panels. The Inset-Panel Rule.",
+      "Do use the four radii for their jobs: pill for labels and buttons, 16px for fields, 26px for cards, 30px for tiles and panels.",
+      "Do give every animation a reduced-motion path, and run scroll-linked work off requestAnimationFrame.",
+      "Do derive numbers from the data or the site's own copy (the home stats count treks, regions and countries)."
+    ],
+    "donts": [
+      "Don't use Playfair upright, for body text, or more than once in a heading.",
+      "Don't add a second accent colour or colour type blue. Danger red is for error states only, never for emphasis or decoration, and errors never borrow the blue.",
+      "Don't run colour bands edge to edge outside the heroes and the footer.",
+      "Don't set long text in uppercase or use the old wide tracking (0.18–0.3em). Labels stop at 0.08em.",
+      "Don't edit server-rendered markup before hydration (class toggles, inline styles). Animate with element.animate() or after the component's own effect.",
+      "Don't fabricate numbers. Operational trek details stay 'Coming soon' until the operator supplies real values.",
+      "Don't treat the template's photos as real trip photography. The home hero is the template's AI-generated image and must be replaced before launch (.impeccable/launch-gates.md)."
+    ]
+  }
+}
