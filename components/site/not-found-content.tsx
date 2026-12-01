@@ -1,6 +1,8 @@
 import { Container, LinkButton } from "@/components/ui/primitives";
 
-export default function NotFound() {
+// The public 404, used by app/(site)/not-found.tsx (notFound() inside a page)
+// and app/global-not-found.tsx (a URL that matches no route at all).
+export function NotFoundContent() {
   return (
     <section className="min-h-[70vh] flex items-center bg-forest text-bone pt-32 pb-24">
       <Container>

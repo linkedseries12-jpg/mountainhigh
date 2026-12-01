@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "lib/email/templates.ts"
+        ],
+        "createdAt": "2026-12-01T09:12:30.895Z",
+        "reason": "Claude: transactional email HTML cannot load the site's web fonts; email clients need a system font stack"
+      }
+    ]
+  }
+}

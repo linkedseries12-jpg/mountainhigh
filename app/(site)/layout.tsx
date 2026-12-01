@@ -1,26 +1,8 @@
 import type { Metadata } from "next";
-import { Inter_Tight, Playfair_Display } from "next/font/google";
-import "./globals.css";
-import "@/components/journeys/journeys.css";
-import { SiteNav } from "@/components/journeys/site-nav";
-import { SiteFoot } from "@/components/journeys/site-foot";
-import { RevealScript } from "@/components/ui/reveal-script";
+import { SiteDocument } from "@/components/site/site-document";
 
-// The Himal Journeys template's faces: Inter Tight for everything, with
-// Playfair Display italic for the accents (see app/globals.css tokens).
-const interTight = Inter_Tight({
-  variable: "--font-hj-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-hj-serif",
-  subsets: ["latin"],
-  style: ["italic"],
-  weight: ["600"],
-  display: "swap",
-});
+// Root layout for the public site. The admin (app/admin) is a separate root
+// layout, so the public styles, fonts, nav and footer never load there.
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://mountainhigh.in"),
@@ -62,25 +44,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return (
-    <html
-      lang="en"
-      className={`${interTight.variable} ${playfair.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-bone text-charcoal selection:bg-ember/25 selection:text-charcoal">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-forest focus:text-bone focus:px-4 focus:py-2 focus:rounded"
-        >
-          Skip to content
-        </a>
-        <SiteNav />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <SiteFoot />
-        <RevealScript />
-      </body>
-    </html>
-  );
+  return <SiteDocument>{children}</SiteDocument>;
 }
