@@ -5,6 +5,7 @@ import "@/components/journeys/journeys.css";
 import { SiteNav } from "@/components/journeys/site-nav";
 import { SiteFoot } from "@/components/journeys/site-foot";
 import { RevealScript } from "@/components/ui/reveal-script";
+import { IntroGateScript } from "@/components/site/intro-gate";
 import { getSiteSettings, listDestinations } from "@/lib/content/queries";
 
 // The public site's <html> shell, shared by app/(site)/layout.tsx and
@@ -44,6 +45,7 @@ export async function SiteDocument({ children }: { children: ReactNode }) {
       className={`${interTight.variable} ${playfair.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bone text-charcoal selection:bg-ember/25 selection:text-charcoal">
+        <IntroGateScript />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-forest focus:text-bone focus:px-4 focus:py-2 focus:rounded"
