@@ -25,8 +25,9 @@ export function generateMetadata(): Promise<Metadata> {
 const image = (m: MediaItem | null | undefined): HomeImage | null => (m ? { url: m.url, alt: m.alt } : null);
 
 export default async function HomePage() {
-  const [{ data }, allTreks, destinations, posts, settings] = await Promise.all([
+  const [{ data }, { data: intro }, allTreks, destinations, posts, settings] = await Promise.all([
     getPage("home"),
+    getPage("intro"),
     listTreks(),
     listDestinations(),
     listPosts(),
@@ -37,9 +38,17 @@ export default async function HomePage() {
   const byId = new Map(allTreks.map((t) => [t.id, t]));
   const featured = data.featured.trekIds.map((id) => byId.get(id)).filter((t) => !!t);
   const [media, plans] = await Promise.all([
-    getMediaItems([data.hero.imageId, data.travel.imageId]),
+    getMediaItems([
+      data.hero.imageId,
+      data.travel.imageId,
+      intro.hero.landscapeImageId,
+      intro.hero.portraitImageId,
+      intro.closing.skyImageId,
+      ...intro.prints.map((p) => p.imageId),
+    ]),
     getTrekPlans(featured.map((t) => t.id)),
   ]);
+  const photo = (id: string | null) => image(id ? media[id] : null);
 
   const treks: JourneyTrek[] = featured.map((t) => ({
     slug: t.slug,
@@ -56,15 +65,29 @@ export default async function HomePage() {
     plan: plans[t.id] ?? [],
   }));
 
-  const heroImage = image(data.hero.imageId ? media[data.hero.imageId] : null);
-
   return (
     <>
-    <HomeIntro brand={settings.brand.name} tagline={settings.footer.tagline} image={heroImage} />
+    <HomeIntro
+      content={{
+        brand: settings.brand.name,
+        hero: {
+          lead: intro.hero.lead,
+          rest: intro.hero.rest,
+          note: intro.hero.note,
+          landscape: photo(intro.hero.landscapeImageId),
+          portrait: photo(intro.hero.portraitImageId),
+        },
+        about: intro.about,
+        prints: intro.prints.map((p) => ({ image: photo(p.imageId), label: p.label })),
+        promise: intro.promise,
+        closing: { title: intro.closing.title, note: intro.closing.note, sky: photo(intro.closing.skyImageId) },
+      }}
+      buttons={intro.buttons}
+    />
     <JourneysHome
       content={data}
-      heroImage={heroImage}
-      travelImage={image(data.travel.imageId ? media[data.travel.imageId] : null)}
+      heroImage={photo(data.hero.imageId)}
+      travelImage={photo(data.travel.imageId)}
       treks={treks}
       destinations={destinations.map((d) => ({
         slug: d.slug,

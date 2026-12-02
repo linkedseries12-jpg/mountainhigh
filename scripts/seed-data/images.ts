@@ -44,6 +44,12 @@ export const seedImages: SeedImage[] = [
   unsplash("1544464605-cb0c6ec0eecd", "A panorama of the Eastern Himalayan ranges", true),
   unsplash("1526481280695-3c4696b46d4a", "Bhutan landscape", true),
   unsplash("1526585521617-2b2155b1b5be", "Photo for the Naturalist & Birdwatching Guide profile", true),
+  // Yoga, for the home intro (free Unsplash licence): unsplash.com/photos/
+  // woman-doing-yoga-near-river-2QU4HQ1ooXY, woman-performing-yoga-on-cliff-UGiAFwbxQBI,
+  // a-person-sitting-on-a-rock-in-the-mountains-LH6QvXK6c18.
+  unsplash("1558106340-87553f4cff67", "A woman holding a yoga pose on a riverbank below snow peaks"),
+  unsplash("1558106340-d240f13abcef", "A yoga stretch on a rocky ridge above snow-covered mountains"),
+  unsplash("1641745143988-6148c50ff668", "A person sitting cross-legged on a rock, facing a mountain valley"),
 ];
 
 /** The registry entry for any image URL the old data files used (query string ignored). */

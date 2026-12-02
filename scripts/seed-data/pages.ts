@@ -158,8 +158,44 @@ const privacySections: { heading: string; body: string[] }[] = [
   },
 ];
 
+const unsplashPhoto = (id: string) => `https://images.unsplash.com/photo-${id}`;
+
 export function pagesSeed(img: ImageLookup, featuredTrekIds: string[], stats: { value: string; label: string }[]): PagesSeed {
   return {
+    intro: {
+      seoTitle: null,
+      seoDescription: null,
+      data: {
+        hero: {
+          lead: "Two ways to find your high",
+          rest: "in the Eastern Himalayas: walk the ridges and forest trails, or slow down with yoga in the hills.",
+          note: "Scroll to wander",
+          landscapeImageId: img(unsplashPhoto("1558106340-87553f4cff67")),
+          portraitImageId: img(unsplashPhoto("1500534314209-a25ddb2bd429")),
+        },
+        about: {
+          kicker: "Trek or yoga,\nyou choose",
+          lead: "Mountain High is a small team from these hills.",
+          rest: "We guide treks on the trails we grew up walking, and yoga for the days you would rather be still, with the peaks never far away.",
+        },
+        prints: [
+          { imageId: img(unsplashPhoto("1506905925346-21bda4d32df4")), label: "Ridge mornings" },
+          { imageId: img(unsplashPhoto("1558106340-d240f13abcef")), label: "Yoga with\na view" },
+          { imageId: img(unsplashPhoto("1641745143988-6148c50ff668")), label: "Time to\nbreathe" },
+        ],
+        promise: {
+          muted: "Most trips hurry you from one viewpoint to the next.",
+          bold: "We keep groups small and the pace unhurried, on the trail and on the mat.",
+          note: "guided by\nlocals",
+        },
+        closing: {
+          title: "Where would you like to begin?",
+          note: "Hold Yoga or Trek below",
+          skyImageId: img(HERO_WEBP),
+        },
+        buttons: { yoga: "Yoga", trek: "Trek", holding: "Keep holding", done: "Welcome" },
+      },
+    },
     home: {
       seoTitle: null,
       seoDescription: null,

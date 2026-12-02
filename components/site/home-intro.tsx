@@ -1,65 +1,120 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { HoldActionButton } from "@/components/ui/hold-action-button";
 import { EASE_OUT } from "@/components/ui/hold-action-button-utils/ease";
-import { INTRO_SEEN_KEY } from "@/components/site/intro-gate";
+import { INTRO_GATE_STYLE_ID, INTRO_SEEN_KEY, INTRO_VIEW_KEY } from "@/components/site/intro-gate";
+import { IntroAlbum, introFontVars, type IntroAlbumContent } from "@/components/site/intro-album";
 
-// The intro screen in front of the home page: the hero photograph, the brand
-// and its tagline, and two press-and-hold buttons floating at the bottom.
-// "Trek" lifts the screen onto the Mountain High site; "Yoga" goes to /yoga.
-// Entering the trekking site is remembered for the browser session. The
-// server always renders the screen; the gate script in the site shell hides it
-// before paint for a repeat visitor, and this component then drops it on
-// hydration.
+// The intro screen in front of the home page: a paper sheet of yoga and
+// trekking photos that slides sideways as you scroll (./intro-album.tsx), with
+// two press-and-hold buttons floating at the bottom. Its words and photos come
+// from the CMS "intro" page. "Trek" lifts the screen onto the Mountain High
+// site; "Yoga" goes to /yoga.
+//
+// Back always returns to the intro. Its history entry is tagged "intro", and
+// "Trek" pushes a "site" entry on top, so Back from the site (or from /yoga,
+// which leaves from the "intro" entry) lands on the intro again. Entering the
+// site is also remembered for the browser session, so a fresh visit to / in
+// the same session goes straight to the site. The server always renders the
+// screen; the gate script in the site shell hides it before paint when it
+// will not show, and this component then drops it on hydration.
 
-export type IntroImage = { url: string; alt: string };
+export type IntroButtons = { yoga: string; trek: string; holding: string; done: string };
 
 type Props = {
-  brand: string;
-  tagline: string;
-  image: IntroImage | null;
+  content: IntroAlbumContent;
+  buttons: IntroButtons;
 };
+
+const TITLE_ID = "mh-intro-title";
+
+type View = "intro" | "site";
+
+function currentView(): View | undefined {
+  const view = (window.history.state as Record<string, unknown> | null)?.[INTRO_VIEW_KEY];
+  return view === "intro" || view === "site" ? view : undefined;
+}
+
+/**
+ * Tags the current history entry, or with `push` adds a new entry for the same
+ * URL. The current state is spread in so Next.js keeps its own router state.
+ */
+function markView(view: View, push = false) {
+  const state = { ...(window.history.state ?? {}), [INTRO_VIEW_KEY]: view };
+  if (push) window.history.pushState(state, "");
+  else window.history.replaceState(state, "");
+}
 
 function readSeen() {
   try {
     return sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
   } catch {
-    // Storage blocked: show the intro, and let entering hide it for this page.
+    // Storage blocked: the history tag alone decides.
     return false;
   }
 }
 
-// Nothing outside this component writes the key, so there is nothing to
-// subscribe to: the snapshot is read again on every render.
-const subscribe = () => () => {};
+/** Whether the intro shows for the current history entry. Mirrors the gate script. */
+function isIntroOpen() {
+  const view = currentView();
+  return view ? view === "intro" : !readSeen();
+}
+
+// Back/Forward (popstate) and a page restored from the back-forward cache
+// (pageshow) can change which screen shows; entering calls notify() itself.
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((listener) => listener());
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  window.addEventListener("popstate", onChange);
+  window.addEventListener("pageshow", onChange);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener("pageshow", onChange);
+  };
+}
 
 /** How long "Welcome" stays on the filled button before the screen lifts. */
 const WELCOME_MS = 450;
 
-/** Frosted glass over the photograph; the two buttons share the row. */
+/** A print-white pill on the paper, filling with the sheet's amber; the two share the row. */
 const HOLD_BUTTON =
-  "h-16 min-w-0 flex-1 max-w-60 border border-bone/25 bg-bone/12 text-bone shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)] backdrop-blur-md focus-visible:ring-bone focus-visible:ring-offset-forest";
+  "h-14 min-w-0 flex-1 max-w-56 [--hold-radius:999px] bg-[#fbfaf6] text-charcoal shadow-[0_0_0_1px_rgba(15,20,28,0.08),0_12px_30px_-12px_rgba(40,30,20,0.5)] focus-visible:ring-ember focus-visible:ring-offset-[#f6f1e8] md:h-16";
+const HOLD_FILL = "bg-[#d9a441] text-[#d9a441]";
+const HOLD_LABEL = "font-[family-name:var(--font-pa-serif)] text-lg tracking-[-0.01em]";
 
-export function HomeIntro({ brand, tagline, image }: Props) {
-  const seen = useSyncExternalStore(subscribe, readSeen, () => false);
-  const [entered, setEntered] = useState(false);
+export function HomeIntro({ content, buttons }: Props) {
+  const titled = !!(content.hero.lead || content.hero.rest);
+  const open = useSyncExternalStore(subscribe, isIntroOpen, () => true);
+  // Bumped when the page comes back from the back-forward cache, so the
+  // buttons drop the filled "Welcome" state they were left in.
+  const [resetKey, setResetKey] = useState(0);
   const reduce = useReducedMotion();
   const dialog = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const open = !seen && !entered;
 
   const enter = () => {
     try {
       sessionStorage.setItem(INTRO_SEEN_KEY, "1");
     } catch {
-      // Storage blocked: the intro returns on the next visit, nothing worse.
+      // Storage blocked: the "site" history tag still hides the intro.
     }
-    setEntered(true);
+    markView("site", true);
+    notify();
   };
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setResetKey((key) => key + 1);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const onTrekComplete = () => {
     window.setTimeout(enter, reduce ? 0 : WELCOME_MS);
@@ -71,10 +126,17 @@ export function HomeIntro({ brand, tagline, image }: Props) {
     window.setTimeout(() => router.push("/yoga"), reduce ? 0 : WELCOME_MS);
   };
 
-  // The page behind does not scroll while the intro is up, and focus starts
-  // inside it so the keyboard reaches the button first.
+  // While the intro is up: its history entry is tagged so Back can return to
+  // it, the gate's hiding style is gone (Back can reopen it on a page that
+  // loaded with the site showing), the page behind does not scroll, and focus
+  // starts inside it so the keyboard reaches the buttons first.
   useEffect(() => {
-    if (!open) return;
+    // The hydrating render uses the server's value (open), and its effects run
+    // before React re-renders with the real one, so check the live value too:
+    // otherwise a reload on a "site" entry would re-tag it as "intro".
+    if (!open || !isIntroOpen()) return;
+    if (currentView() !== "intro") markView("intro");
+    document.getElementById(INTRO_GATE_STYLE_ID)?.remove();
     const root = document.documentElement;
     const previous = root.style.overflow;
     root.style.overflow = "hidden";
@@ -105,77 +167,47 @@ export function HomeIntro({ brand, tagline, image }: Props) {
           ref={dialog}
           role="dialog"
           aria-modal="true"
-          aria-labelledby={brand ? "mh-intro-title" : undefined}
-          aria-label={brand ? undefined : "Welcome"}
+          aria-labelledby={titled ? TITLE_ID : undefined}
+          aria-label={titled ? undefined : content.brand || "Welcome"}
           tabIndex={-1}
           onKeyDown={onKeyDown}
+          // Fades in when Back reopens it; the first render skips this
+          // (AnimatePresence initial={false}), so the server markup is visible.
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
           exit={reduce ? { opacity: 0, transition: { duration: 0.2 } } : { opacity: 0 }}
           transition={{ duration: 0.8, ease: EASE_OUT }}
-          className="[--ease:cubic-bezier(0.2,0.8,0.2,1)] fixed inset-0 z-[100] overflow-hidden bg-forest text-bone outline-none"
+          // The overlay is the scroller: scrolling down slides the sheet sideways.
+          className={`${introFontVars} fixed inset-0 z-[100] overflow-x-hidden overflow-y-auto overscroll-contain bg-[#f6f1e8] text-charcoal outline-none`}
         >
-          {image && (
-            <motion.div
-              aria-hidden="true"
-              className="absolute inset-0"
-              exit={reduce ? undefined : { scale: 1.06 }}
-              transition={{ duration: 0.9, ease: EASE_OUT }}
-            >
-              <Image
-                src={image.url}
-                alt=""
-                fill
-                priority
-                sizes="100vw"
-                className="object-cover object-[50%_70%] [animation:hj-zoom_2.4s_var(--ease)_both]"
-              />
-            </motion.div>
-          )}
+          <IntroAlbum content={content} scroller={dialog} titleId={TITLE_ID} />
 
-          {/* Darkens the top and bottom so the type and the button read on any photo. */}
+          {/* The hold buttons float at the bottom of the screen, clear of the iOS home bar. */}
           <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,20,34,0.55)_0%,rgba(14,20,34,0.15)_38%,rgba(14,20,34,0.2)_60%,rgba(14,20,34,0.75)_100%)]"
-          />
-
-          <motion.div
-            className="relative flex h-full flex-col items-center px-6 pt-[18vh] text-center"
-            exit={reduce ? undefined : { y: -24 }}
-            transition={{ duration: 0.8, ease: EASE_OUT }}
+            key={resetKey}
+            className="fixed inset-x-0 bottom-[max(1.75rem,env(safe-area-inset-bottom))] z-10 flex justify-center gap-3 px-6 [animation:hj-rise_1.1s_cubic-bezier(0.2,0.8,0.2,1)_400ms_both]"
           >
-            {brand && (
-              <h1
-                id="mh-intro-title"
-                className="font-display text-[clamp(3rem,11vw,8.5rem)] leading-[0.92] [animation:hj-rise_1.1s_var(--ease)_200ms_both]"
+            {buttons.yoga && (
+              <HoldActionButton
+                holdingLabel={buttons.holding || undefined}
+                completeLabel={buttons.done || undefined}
+                onHoldComplete={onYogaComplete}
+                className={HOLD_BUTTON}
+                fillClassName={HOLD_FILL}
+                labelClassName={HOLD_LABEL}
               >
-                {brand}
-              </h1>
+                {buttons.yoga}
+              </HoldActionButton>
             )}
-            {tagline && (
-              <p className="mt-5 max-w-md text-base text-bone/85 md:text-lg [animation:hj-rise_1.1s_var(--ease)_420ms_both]">
-                {tagline}
-              </p>
-            )}
-          </motion.div>
-
-          {/* The hold buttons float at the bottom, clear of the iOS home bar. */}
-          <div className="absolute inset-x-0 bottom-[max(2.5rem,env(safe-area-inset-bottom))] flex justify-center gap-3 px-6 [animation:hj-rise_1.1s_var(--ease)_650ms_both]">
             <HoldActionButton
-              holdingLabel="Keep holding"
-              completeLabel="Welcome"
-              onHoldComplete={onYogaComplete}
-              className={HOLD_BUTTON}
-              fillClassName="bg-ember text-ember"
-            >
-              Yoga
-            </HoldActionButton>
-            <HoldActionButton
-              holdingLabel="Keep holding"
-              completeLabel="Welcome"
+              holdingLabel={buttons.holding || undefined}
+              completeLabel={buttons.done || undefined}
               onHoldComplete={onTrekComplete}
               className={HOLD_BUTTON}
-              fillClassName="bg-ember text-ember"
+              fillClassName={HOLD_FILL}
+              labelClassName={HOLD_LABEL}
             >
-              Trek
+              {buttons.trek || "Enter"}
             </HoldActionButton>
           </div>
         </motion.div>

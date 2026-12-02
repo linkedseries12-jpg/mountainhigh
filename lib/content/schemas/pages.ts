@@ -152,7 +152,56 @@ export const journalPageSchema = z.object({
   }),
 });
 
+/** A photo print on the intro sheet, with its handwritten label. */
+const print = z.object({ imageId: mediaRef, label: text(60) });
+
+/**
+ * The intro screen in front of the home page (components/site/home-intro.tsx):
+ * a paper sheet that slides sideways as you scroll, with the Yoga and Trek
+ * hold buttons floating at the bottom. "Lead" text is inked; "rest" is grey.
+ */
+export const introPageSchema = z.object({
+  hero: group({
+    lead: text(120),
+    rest: text(240),
+    /** Handwritten note under the prints, with an arrow. */
+    note: text(60),
+    /** The wide print, then the tall one. */
+    landscapeImageId: mediaRef,
+    portraitImageId: mediaRef,
+  }),
+  about: group({
+    /** Handwritten; a line break starts a new line. */
+    kicker: text(80),
+    lead: text(120),
+    rest: text(400),
+  }),
+  /** Three tall prints, each with a handwritten label. */
+  prints: list(print, 3),
+  promise: group({
+    muted: text(300),
+    bold: text(300),
+    /** Handwritten aside; a line break starts a new line. */
+    note: text(80),
+  }),
+  closing: group({
+    title: text(160),
+    note: text(80),
+    /** A wide, soft photo that fades in behind the closing words. */
+    skyImageId: mediaRef,
+  }),
+  buttons: group({
+    /** An empty label hides the Yoga button. */
+    yoga: text(30),
+    /** The way into the site; it shows "Enter" when left empty. */
+    trek: text(30),
+    holding: text(30),
+    done: text(30),
+  }),
+});
+
 export const pageSchemas = {
+  intro: introPageSchema,
   home: homePageSchema,
   about: aboutPageSchema,
   guides: guidesPageSchema,
