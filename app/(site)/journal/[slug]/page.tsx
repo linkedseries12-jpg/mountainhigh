@@ -1,47 +1,42 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHero } from "@/components/ui/page-hero";
 import { notFound } from "next/navigation";
-import {
-  Container,
-  Section,
-  SectionTitle,
-} from "@/components/ui/primitives";
-import { JournalCard } from "@/components/sections/journal-strip";
-import { posts, getPost, getRelatedPosts } from "@/data/journal";
 import { Clock, Share2 } from "lucide-react";
+import { PageHero } from "@/components/ui/page-hero";
+import { Container, Section, SectionTitle } from "@/components/ui/primitives";
+import { JournalCard, toJournalCard } from "@/components/sections/journal-strip";
+import { formatDate, isoDay } from "@/lib/content/format";
+import { SITE_URL, itemMetadata } from "@/lib/content/metadata";
+import { getPage, getPost, getSiteSettings, listPosts, listRelatedPosts } from "@/lib/content/queries";
+import { editorialClasses, RichTextView } from "@/lib/rich-text/render";
+import { readingMinutes } from "@/lib/rich-text/text";
+
+// A build needs at least one path; with no posts published the placeholder
+// slug simply renders the 404 page.
+const NO_POSTS = "__none";
 
 export async function generateStaticParams() {
-  return posts.map((p) => ({ slug: p.slug }));
+  const list = await listPosts();
+  return list.length ? list.map((p) => ({ slug: p.slug })) : [{ slug: NO_POSTS }];
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/journal/[slug]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/journal/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = await getPost(slug);
   if (!post) return {};
-  return {
+  return itemMetadata({
+    path: `/journal/${post.slug}`,
     title: post.title,
     description: post.excerpt,
-    alternates: { canonical: `/journal/${post.slug}` },
-    openGraph: {
-      title: post.title,
-      description: post.excerpt,
-      type: "article",
-      publishedTime: post.dateISO,
-      images: [post.image],
-    },
-  };
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
+    seoTitle: post.seoTitle,
+    seoDescription: post.seoDescription,
+    image: post.cover,
+    ogImage: post.ogImage,
+    article: { publishedTime: post.publishedAt },
   });
 }
+
+const shareLink = "text-sm text-charcoal/80 hover:text-ember transition-colors";
 
 // `params` is read inside <Suspense> so the shared App Shell stays
 // URL-independent and navigation stays instant; see app/treks/[slug]/page.tsx.
@@ -53,82 +48,78 @@ export default function JournalPost({ params }: PageProps<"/journal/[slug]">) {
   );
 }
 
-async function JournalPostContent({
-  params,
-}: Pick<PageProps<"/journal/[slug]">, "params">) {
+async function JournalPostContent({ params }: Pick<PageProps<"/journal/[slug]">, "params">) {
   const { slug } = await params;
-  const post = getPost(slug);
+  const [post, { data: page }, { nav }] = await Promise.all([getPost(slug), getPage("journal"), getSiteSettings()]);
   if (!post) notFound();
-  const related = getRelatedPosts(post.slug);
-  const shareUrl = `https://mountainhigh.in/journal/${post.slug}`;
+
+  const related = post.category ? (await listRelatedPosts(post.category.id, post.slug)).map(toJournalCard) : [];
+  const d = page.detail;
+  const shareUrl = `${SITE_URL}/journal/${post.slug}`;
+  const category = post.category?.name;
 
   return (
     <>
       <PageHero
-        image={post.image}
-        crumbs={[{ href: "/journal", label: "Journal" }]}
-        current={post.category}
-        eyebrow={post.category}
+        image={post.cover?.url}
+        crumbs={[{ href: "/journal", label: nav.journal || "Journal" }]}
+        current={category ?? post.title}
+        eyebrow={category}
         title={post.title}
         titleSize="md"
       >
         <div className="hj-phero-meta">
-          <time dateTime={post.dateISO}>{formatDate(post.dateISO)}</time>
-          <span>
-            <Clock aria-hidden />
-            {post.readingMinutes} min read
-          </span>
+          <time dateTime={isoDay(post.publishedAt)}>{formatDate(post.publishedAt, "long")}</time>
+          {post.wordCount > 0 && (
+            <span>
+              <Clock aria-hidden />
+              {readingMinutes(post.wordCount)} min read
+            </span>
+          )}
         </div>
       </PageHero>
 
       <Section tone="bone">
         <Container>
           <article className="mx-auto max-w-3xl">
-            <p className="font-accent italic font-semibold text-xl md:text-2xl text-navy leading-relaxed tracking-[-0.02em]">
-              {post.excerpt}
-            </p>
+            {post.excerpt && (
+              <p className="font-accent italic font-semibold text-xl md:text-2xl text-navy leading-relaxed tracking-[-0.02em]">
+                {post.excerpt}
+              </p>
+            )}
             <div className="mt-10 prose-editorial">
-              {post.body.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
+              <RichTextView doc={post.body} classes={editorialClasses} />
             </div>
 
-            <div className="mt-14 flex items-center justify-between border-t border-charcoal/15 pt-6">
-              <p className="text-xs uppercase tracking-[0.08em] text-charcoal/60">
-                Share this story
-              </p>
-              <div className="flex items-center gap-4">
-                <a
-                  className="inline-flex items-center gap-1.5 text-sm text-charcoal/80 hover:text-ember transition-colors"
-                  href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(
-                    shareUrl
-                  )}&text=${encodeURIComponent(post.title)}`}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  <Share2 className="h-4 w-4" aria-hidden />
-                  X
-                </a>
-                <a
-                  className="text-sm text-charcoal/80 hover:text-ember transition-colors"
-                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-                    shareUrl
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  Facebook
-                </a>
-                <a
-                  className="text-sm text-charcoal/80 hover:text-ember transition-colors"
-                  href={`mailto:?subject=${encodeURIComponent(
-                    post.title
-                  )}&body=${encodeURIComponent(shareUrl)}`}
-                >
-                  Email
-                </a>
+            {d.shareLabel && (
+              <div className="mt-14 flex items-center justify-between border-t border-charcoal/15 pt-6">
+                <p className="text-xs uppercase tracking-[0.08em] text-charcoal/60">{d.shareLabel}</p>
+                <div className="flex items-center gap-4">
+                  <a
+                    className={`inline-flex items-center gap-1.5 ${shareLink}`}
+                    href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(post.title)}`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    <Share2 className="h-4 w-4" aria-hidden />X
+                  </a>
+                  <a
+                    className={shareLink}
+                    href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    Facebook
+                  </a>
+                  <a
+                    className={shareLink}
+                    href={`mailto:?subject=${encodeURIComponent(post.title)}&body=${encodeURIComponent(shareUrl)}`}
+                  >
+                    Email
+                  </a>
+                </div>
               </div>
-            </div>
+            )}
           </article>
         </Container>
       </Section>
@@ -136,10 +127,9 @@ async function JournalPostContent({
       {related.length > 0 && (
         <Section tone="stone">
           <Container>
-            <SectionTitle
-              eyebrow="Related reading"
-              title="You might also like."
-            />
+            {d.relatedHeading && (
+              <SectionTitle eyebrow={d.relatedEyebrow || undefined} title={d.relatedHeading} />
+            )}
             <div className="mt-14 grid gap-10 md:gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((p) => (
                 <JournalCard key={p.slug} post={p} />

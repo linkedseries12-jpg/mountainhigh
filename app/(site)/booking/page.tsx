@@ -1,67 +1,63 @@
 import type { Metadata } from "next";
-import { PageHero } from "@/components/ui/page-hero";
-import {
-  Container,
-  Section,
-  SectionTitle,
-  PlaceholderNote,
-} from "@/components/ui/primitives";
+import { clsx } from "clsx";
+import { ContentHero } from "@/components/site/content-hero";
+import { Container, Section, SectionTitle, PlaceholderNote } from "@/components/ui/primitives";
 import { BookingForm } from "@/components/sections/booking-form";
+import { pageMetadata } from "@/lib/content/metadata";
+import { getPage, listDestinations, listTreks } from "@/lib/content/queries";
 
-export const metadata: Metadata = {
-  title: "Book Your Adventure",
-  description:
-    "Plan a Himalayan trek with Mountain High. Tell us your dates, destinations and experience level — we reply personally within two working days.",
-  alternates: { canonical: "/booking" },
-};
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("booking", "/booking");
+}
 
-export default function BookingPage() {
+// Each step's rule fades a little more than the one before.
+const stepBorders = ["border-ember", "border-ember/60", "border-ember/40"];
+
+export default async function BookingPage() {
+  const [{ data }, destinations, treks] = await Promise.all([getPage("booking"), listDestinations(), listTreks()]);
+  const { hero, steps } = data;
+  const items = steps.items.filter((s) => s.title || s.text);
+
   return (
     <>
-      <PageHero
-        image="https://images.unsplash.com/photo-1519904981063-b0cf448d479e?auto=format&fit=crop&w=2400&q=85"
-        alt="A Himalayan valley at dawn, waiting for the day's walking"
-        eyebrow="Book your adventure"
-        title="Let’s plan something"
-        accent="quietly brilliant."
-        lede="Share a few details and we’ll come back with a tailored trek proposal — routes, dates and a straight price."
-      />
+      <ContentHero hero={hero} />
 
       <Section tone="bone">
         <Container>
           <div className="grid gap-16 lg:gap-24 lg:grid-cols-12">
             <aside className="lg:col-span-4 reveal">
-              <SectionTitle
-                eyebrow="How it works"
-                title="Simple, personal and honest."
-                lede="Every enquiry is answered by a member of the team — not a template."
-              />
-              <ol className="mt-8 space-y-6 text-sm text-charcoal/80">
-                <li className="border-l-2 border-ember pl-5">
-                  <p className="font-display text-lg text-charcoal">1. Tell us the basics</p>
-                  <p className="mt-1">Dates, destinations, group size, experience.</p>
-                </li>
-                <li className="border-l-2 border-ember/60 pl-5">
-                  <p className="font-display text-lg text-charcoal">2. We reply with options</p>
-                  <p className="mt-1">Usually within two working days, with routes that fit.</p>
-                </li>
-                <li className="border-l-2 border-ember/40 pl-5">
-                  <p className="font-display text-lg text-charcoal">3. We finalise together</p>
-                  <p className="mt-1">We lock in dates, logistics and fair pricing.</p>
-                </li>
-              </ol>
+              {steps.visible && (
+                <>
+                  {steps.title && (
+                    <SectionTitle eyebrow={steps.eyebrow || undefined} title={steps.title} lede={steps.lede || undefined} />
+                  )}
+                  {items.length > 0 && (
+                    <ol className="mt-8 space-y-6 text-sm text-charcoal/80">
+                      {items.map((s, i) => (
+                        <li key={i} className={clsx("border-l-2 pl-5", stepBorders[Math.min(i, stepBorders.length - 1)])}>
+                          {s.title && (
+                            <p className="font-display text-lg text-charcoal">
+                              {i + 1}. {s.title}
+                            </p>
+                          )}
+                          {s.text && <p className="mt-1">{s.text}</p>}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </>
+              )}
               <div className="mt-10">
                 <PlaceholderNote>
-                  Backend email/CRM integration is not yet configured. The form
-                  validates on both client and server, but will show a clear
-                  message in place of a fake &ldquo;sent&rdquo; confirmation
-                  until delivery is wired up.
+                  Backend email/CRM integration is not yet configured. The form validates on both client and server,
+                  but will show a clear message in place of a fake &ldquo;sent&rdquo; confirmation until delivery is
+                  wired up.
                 </PlaceholderNote>
               </div>
             </aside>
 
             <div className="lg:col-span-8 reveal">
-              <BookingForm />
+              <BookingForm destinationNames={destinations.map((d) => d.name)} trekNames={treks.map((t) => t.title)} />
             </div>
           </div>
         </Container>

@@ -3,8 +3,7 @@
 // Curved 3D coverflow of treks on a spring, and the detail sheet each card grows
 // into. Ported from the Himal Journeys Template by Kedhareswer Naidu (MIT), see
 // ./TEMPLATE-LICENSE.md. The template's prices, day counts and itineraries are
-// replaced by Mountain High's own trek data, which keeps operational details
-// null until they are verified (PRODUCT.md), so those slots say "Coming soon".
+// replaced by Mountain High's own trek data; a detail with no value is left out.
 
 import Image from "next/image";
 import Link from "next/link";
@@ -24,7 +23,7 @@ import { cardPose, loopOffset, springStep } from "./shared";
 export type JourneyTrek = {
   slug: string;
   name: string;
-  image: string;
+  image: string | null;
   location: string;
   destination: string;
   summary: string;
@@ -50,12 +49,14 @@ function Coverflow({
   hidden,
   paused,
   onOpen,
+  allTreksLabel,
 }: {
   treks: JourneyTrek[];
   reduced: boolean;
   hidden: number;
   paused: boolean;
   onOpen: (i: number, el: HTMLElement) => void;
+  allTreksLabel: string;
 }) {
   const n = treks.length;
   const start = Math.min(2, n - 1);
@@ -255,19 +256,25 @@ function Coverflow({
             aria-hidden={i !== active ? "true" : undefined}
             onClick={(e) => clickCard(i, e)}
           >
-            <Image className="hj-card-img" src={t.image} alt={`${t.name} — ${t.location}`} fill sizes="(max-width: 760px) 66vw, 372px" draggable={false} />
-            <Image className="hj-card-blur" src={t.image} alt="" aria-hidden="true" fill sizes="(max-width: 760px) 66vw, 372px" draggable={false} />
+            {t.image && (
+              <>
+                <Image className="hj-card-img" src={t.image} alt={t.location ? `${t.name} — ${t.location}` : t.name} fill sizes="(max-width: 760px) 66vw, 372px" draggable={false} />
+                <Image className="hj-card-blur" src={t.image} alt="" aria-hidden="true" fill sizes="(max-width: 760px) 66vw, 372px" draggable={false} />
+              </>
+            )}
             <div className="hj-card-shade" />
             <div className="hj-card-body">
               <div className="hj-card-head">
                 <h3>{t.name}</h3>
                 <span className="hj-price">{t.destination}</span>
               </div>
-              <p>{t.summary}</p>
-              <div className="hj-chips">
-                <span>{t.location}</span>
-                <span>{t.days ?? "Details coming soon"}</span>
-              </div>
+              {t.summary && <p>{t.summary}</p>}
+              {(t.location || t.days) && (
+                <div className="hj-chips">
+                  {t.location && <span>{t.location}</span>}
+                  {t.days && <span>{t.days}</span>}
+                </div>
+              )}
               <button className="hj-explore" type="button" tabIndex={i === active ? 0 : -1} aria-label={`Explore ${t.name}`}>
                 Explore
                 <Arrow />
@@ -283,9 +290,11 @@ function Coverflow({
         <button className="hj-arrow" data-soft="" type="button" aria-label="Previous trek" onClick={() => step(-1)}>
           <Arrow dir={-1} />
         </button>
-        <Link className="hj-more" href="/treks">
-          View all treks
-        </Link>
+        {allTreksLabel && (
+          <Link className="hj-more" href="/treks">
+            {allTreksLabel}
+          </Link>
+        )}
         <button className="hj-arrow" type="button" aria-label="Next trek" onClick={() => step(1)}>
           <Arrow />
         </button>
@@ -295,10 +304,11 @@ function Coverflow({
 }
 
 function Detail({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null;
   return (
     <div>
       <dt>{label}</dt>
-      <dd data-tbc={value ? undefined : ""}>{value ?? "Coming soon"}</dd>
+      <dd>{value}</dd>
     </div>
   );
 }
@@ -377,7 +387,7 @@ function TrekSheet({
       <div className="hj-veil" data-st={st} onClick={close} />
       <div className="hj-sheet" data-st={st} style={box} role="dialog" aria-modal="true" aria-labelledby="hj-sheet-title">
         <div className="hj-sheet-media">
-          <Image src={trek.image} alt="" fill sizes="(max-width: 860px) 100vw, 470px" />
+          {trek.image && <Image src={trek.image} alt="" fill sizes="(max-width: 860px) 100vw, 470px" />}
           <div className="hj-sheet-cap">
             <h3>{trek.name}</h3>
             <span className="hj-price">{trek.destination}</span>
@@ -399,14 +409,16 @@ function TrekSheet({
               </>
             )}
           </h2>
-          <p>{trek.overview}</p>
-          <dl className="hj-meta">
-            <Detail label="Length" value={trek.days} />
-            <Detail label="Difficulty" value={trek.difficulty} />
-            <Detail label="Season" value={trek.season} />
-            <Detail label="Highest" value={trek.altitude} />
-          </dl>
-          {trek.plan.length > 0 ? (
+          {trek.overview && <p>{trek.overview}</p>}
+          {(trek.days || trek.difficulty || trek.season || trek.altitude) && (
+            <dl className="hj-meta">
+              <Detail label="Length" value={trek.days} />
+              <Detail label="Difficulty" value={trek.difficulty} />
+              <Detail label="Season" value={trek.season} />
+              <Detail label="Highest" value={trek.altitude} />
+            </dl>
+          )}
+          {trek.plan.length > 0 && (
             <ul className="hj-plan">
               {trek.plan.map((p) => (
                 <li key={p.day}>
@@ -415,11 +427,6 @@ function TrekSheet({
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="hj-plan-note">
-              The day-by-day itinerary, difficulty and altitude are published once our guides have verified them. Ask
-              us in the meantime &mdash; we reply personally, usually within two working days.
-            </p>
           )}
           <div className="hj-sheet-act">
             <Link className="hj-book" href="/booking" onClick={onClosed}>
@@ -436,7 +443,15 @@ function TrekSheet({
 }
 
 /** The featured-treks carousel plus the sheet its centre card opens into. */
-export function TrekCoverflow({ treks, reduced }: { treks: JourneyTrek[]; reduced: boolean }) {
+export function TrekCoverflow({
+  treks,
+  reduced,
+  allTreksLabel,
+}: {
+  treks: JourneyTrek[];
+  reduced: boolean;
+  allTreksLabel: string;
+}) {
   const [sheet, setSheet] = useState<null | { i: number; from: SheetRect }>(null);
   const cardEls = useRef<(HTMLElement | null)[]>([]);
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -449,6 +464,7 @@ export function TrekCoverflow({ treks, reduced }: { treks: JourneyTrek[]; reduce
         reduced={reduced}
         hidden={sheet ? sheet.i : -1}
         paused={!!sheet}
+        allTreksLabel={allTreksLabel}
         onOpen={(i, el) => {
           cardEls.current[i] = el;
           const r = rectOf(el);

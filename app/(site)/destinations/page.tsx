@@ -1,35 +1,27 @@
 import type { Metadata } from "next";
-import { PageHero } from "@/components/ui/page-hero";
-import {
-  Container,
-  Section,
-} from "@/components/ui/primitives";
+import { ContentHero } from "@/components/site/content-hero";
+import { Container, Section } from "@/components/ui/primitives";
 import { DestinationGrid } from "@/components/sections/destination-grid";
+import { pageMetadata } from "@/lib/content/metadata";
+import { getPage, listDestinations } from "@/lib/content/queries";
 
-export const metadata: Metadata = {
-  title: "Destinations",
-  description:
-    "Seven corners of the Eastern Himalayas — Darjeeling, Kalimpong, Sikkim, Dooars, Neora Valley, Nepal and Bhutan. Each with its own trails, culture and quiet corners.",
-  alternates: { canonical: "/destinations" },
-};
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("destinations", "/destinations");
+}
 
-export default function DestinationsPage() {
+export default async function DestinationsPage() {
+  const [{ data }, destinations] = await Promise.all([getPage("destinations"), listDestinations()]);
   return (
     <>
-      <PageHero
-        image="https://images.unsplash.com/photo-1544464605-cb0c6ec0eecd?auto=format&fit=crop&w=2400&q=85"
-        alt="A panorama of the Eastern Himalayan ranges"
-        eyebrow="Destinations"
-        title="Where the"
-        accent="trails begin."
-        lede="Seven regions we know well, from tea-garden hills to high glacial passes."
-      />
+      <ContentHero hero={data.hero} />
 
-      <Section tone="bone">
-        <Container>
-          <DestinationGrid heading="All destinations." withSection={false} />
-        </Container>
-      </Section>
+      {destinations.length > 0 && (
+        <Section tone="bone">
+          <Container>
+            <DestinationGrid destinations={destinations} heading={data.gridHeading} withSection={false} />
+          </Container>
+        </Section>
+      )}
     </>
   );
 }

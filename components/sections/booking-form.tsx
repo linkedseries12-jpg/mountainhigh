@@ -3,8 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { enquirySchema, experienceLevels } from "@/lib/validation";
-import { destinations } from "@/data/destinations";
-import { treks } from "@/data/treks";
 import { Button } from "@/components/ui/primitives";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { clsx } from "clsx";
@@ -24,7 +22,8 @@ const experienceLabels: Record<(typeof experienceLevels)[number], string> = {
   "very-experienced": "Very experienced (high altitude)",
 };
 
-export function BookingForm() {
+/** The select options come from the published destinations and treks. */
+export function BookingForm({ destinationNames, trekNames }: { destinationNames: string[]; trekNames: string[] }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
@@ -123,7 +122,7 @@ export function BookingForm() {
           error={errors.destination?.[0]}
           options={[
             { value: "", label: "Choose a destination" },
-            ...destinations.map((d) => ({ value: d.name, label: d.name })),
+            ...destinationNames.map((name) => ({ value: name, label: name })),
             { value: "Not sure yet", label: "Not sure yet" },
           ]}
         />
@@ -133,7 +132,7 @@ export function BookingForm() {
           error={errors.trek?.[0]}
           options={[
             { value: "", label: "Any / undecided" },
-            ...treks.map((t) => ({ value: t.name, label: t.name })),
+            ...trekNames.map((name) => ({ value: name, label: name })),
           ]}
         />
         <Field

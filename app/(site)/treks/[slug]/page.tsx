@@ -1,86 +1,80 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { PageHero } from "@/components/ui/page-hero";
+import { Suspense, type ComponentType } from "react";
 import { notFound } from "next/navigation";
 import {
-  Container,
-  Eyebrow,
-  LinkButton,
-  Section,
-  PlaceholderNote,
-  Pill,
-} from "@/components/ui/primitives";
-import { treks, getTrek, type Trek } from "@/data/treks";
-import { getDestination } from "@/data/destinations";
-import {
-  Gauge,
-  Clock,
-  Mountain,
+  BookOpen,
   CalendarDays,
+  Clock,
+  Gauge,
+  Minus,
+  Mountain,
+  Plus,
   Route,
+  ShieldCheck,
   Tent,
   Utensils,
-  ShieldCheck,
-  BookOpen,
-  Plus,
-  Minus,
 } from "lucide-react";
+import { PageHero } from "@/components/ui/page-hero";
+import { Container, Eyebrow, LinkButton, Pill, Section } from "@/components/ui/primitives";
+import { formatAltitude, formatDifficulty, formatDuration, formatMonths } from "@/lib/content/format";
+import { itemMetadata } from "@/lib/content/metadata";
+import { getPage, getSiteSettings, getTrek, listTreks } from "@/lib/content/queries";
+import { fill } from "@/lib/content/schemas/common";
+import { RichTextView } from "@/lib/rich-text/render";
+import { isRichTextEmpty } from "@/lib/rich-text/text";
+
+// A build needs at least one path; with no treks published the placeholder
+// slug simply renders the 404 page.
+const NO_TREKS = "__none";
 
 export async function generateStaticParams() {
-  return treks.map((t) => ({ slug: t.slug }));
+  const list = await listTreks();
+  return list.length ? list.map((t) => ({ slug: t.slug })) : [{ slug: NO_TREKS }];
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/treks/[slug]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/treks/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const trek = getTrek(slug);
+  const trek = await getTrek(slug);
   if (!trek) return {};
-  return {
-    title: `${trek.name} Trek`,
+  return itemMetadata({
+    path: `/treks/${trek.slug}`,
+    title: `${trek.title} Trek`,
     description: trek.summary,
-    alternates: { canonical: `/treks/${trek.slug}` },
-    openGraph: {
-      title: `${trek.name} · Mountain High Trekking`,
-      description: trek.summary,
-      images: [trek.image],
-    },
-  };
+    seoTitle: trek.seoTitle,
+    seoDescription: trek.seoDescription,
+    image: trek.cover,
+    ogImage: trek.ogImage,
+  });
 }
 
-function Stat({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: string;
-}) {
-  // A glass fact tile in the page hero (styles in components/journeys/journeys.css).
+/** A glass fact tile in the page hero (styles in components/journeys/journeys.css). */
+function Stat({ icon: Icon, label, value }: { icon: ComponentType<{ className?: string }>; label: string; value: string }) {
   return (
     <div>
       <dt>
         <Icon aria-hidden />
         {label}
       </dt>
-      <dd data-tbc={value === "Coming soon" ? "" : undefined}>{value}</dd>
+      <dd>{value}</dd>
     </div>
   );
 }
 
-function fmtDifficulty(d: Trek["difficulty"]) {
-  return d ? d[0].toUpperCase() + d.slice(1) : "Coming soon";
-}
-function fmtDuration(d: Trek["durationDays"]) {
-  return d ? `${d} days` : "Coming soon";
-}
-function fmtAltitude(a: Trek["maxAltitudeM"]) {
-  return a ? `${a.toLocaleString()} m` : "Coming soon";
-}
-function fmtSeason(s: string[]) {
-  return s.length ? s.join(", ") : "Coming soon";
-}
+const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+// The overview's rich text, styled like the single paragraph it replaced.
+const overviewClasses = {
+  p: "text-lg leading-relaxed text-charcoal/80",
+  h2: "pt-4 font-display text-2xl md:text-3xl",
+  h3: "pt-2 font-display text-xl",
+  ul: "list-disc pl-5 space-y-1 text-lg leading-relaxed text-charcoal/80",
+  ol: "list-decimal pl-5 space-y-1 text-lg leading-relaxed text-charcoal/80",
+  blockquote: "border-l-2 border-ember pl-5 text-lg italic text-charcoal/75",
+  hr: "border-charcoal/10",
+  a: "underline underline-offset-2 hover:text-ember transition-colors",
+};
+
+const bodyText = "mt-3 text-sm leading-relaxed text-charcoal/80 whitespace-pre-line";
 
 // `params` is URL data, so it is read inside <Suspense>: with partialPrefetching
 // the route's App Shell is shared by every trek link and can't hold one slug's
@@ -95,68 +89,60 @@ export default function TrekPage({ params }: PageProps<"/treks/[slug]">) {
   );
 }
 
-async function TrekContent({
-  params,
-}: Pick<PageProps<"/treks/[slug]">, "params">) {
+async function TrekContent({ params }: Pick<PageProps<"/treks/[slug]">, "params">) {
   const { slug } = await params;
-  const trek = getTrek(slug);
+  const [trek, { data: page }, { nav }] = await Promise.all([getTrek(slug), getPage("treks"), getSiteSettings()]);
   if (!trek) notFound();
-  const dest = getDestination(trek.destinationSlug);
 
-  const hasNoOperationalDetails =
-    !trek.difficulty &&
-    !trek.durationDays &&
-    !trek.maxAltitudeM &&
-    trek.bestSeasons.length === 0 &&
-    !trek.route &&
-    trek.itinerary.length === 0 &&
-    trek.inclusions.length === 0 &&
-    trek.exclusions.length === 0;
+  const d = page.detail;
+  const dest = trek.destination;
+  const difficulty = formatDifficulty(trek.difficulty);
+  const duration = formatDuration(trek.durationDays);
+  const altitude = formatAltitude(trek.maxAltitudeM);
+  const season = formatMonths(trek.bestMonths);
+  const hasOverview = !isRichTextEmpty(trek.description);
+  const planHeading = fill(d.planHeading, trek.title);
+  const pills = [
+    difficulty && `Difficulty · ${difficulty}`,
+    duration,
+    trek.groupSize && `Group · ${trek.groupSize}`,
+    trek.priceFromInr && `From ${inr(trek.priceFromInr)}`,
+  ].filter((p): p is string => !!p);
 
   return (
     <>
       <PageHero
-        image={trek.image}
-        alt={`${trek.name} — ${trek.location}`}
-        crumbs={[{ href: "/treks", label: "Treks" }]}
-        current={trek.name}
-        eyebrow={trek.location}
-        title={trek.name}
-        lede={trek.summary}
+        image={trek.cover?.url}
+        alt={trek.locationLabel ? `${trek.title} — ${trek.locationLabel}` : trek.title}
+        crumbs={[{ href: "/treks", label: nav.treks || "Treks" }]}
+        current={trek.title}
+        eyebrow={trek.locationLabel || undefined}
+        title={trek.title}
+        lede={trek.summary || undefined}
       >
-        <dl className="hj-phero-stats">
-          <Stat icon={Gauge} label="Difficulty" value={fmtDifficulty(trek.difficulty)} />
-          <Stat icon={Clock} label="Duration" value={fmtDuration(trek.durationDays)} />
-          <Stat icon={Mountain} label="Max altitude" value={fmtAltitude(trek.maxAltitudeM)} />
-          <Stat icon={CalendarDays} label="Best season" value={fmtSeason(trek.bestSeasons)} />
-        </dl>
+        {(difficulty || duration || altitude || season) && (
+          <dl className="hj-phero-stats">
+            {difficulty && <Stat icon={Gauge} label="Difficulty" value={difficulty} />}
+            {duration && <Stat icon={Clock} label="Duration" value={duration} />}
+            {altitude && <Stat icon={Mountain} label="Max altitude" value={altitude} />}
+            {season && <Stat icon={CalendarDays} label="Best season" value={season} />}
+          </dl>
+        )}
       </PageHero>
 
       <Section tone="bone">
         <Container>
           <div className="grid gap-16 lg:grid-cols-12">
             <div className="lg:col-span-8">
-              <div className="reveal">
-                <Eyebrow>Overview</Eyebrow>
-                <h2 className="mt-5 font-display text-3xl md:text-4xl leading-[1.08]">
-                  About this trek.
-                </h2>
-                <p className="mt-6 text-lg leading-relaxed text-charcoal/80 max-w-3xl">
-                  {trek.overview}
-                </p>
-              </div>
-
-              {hasNoOperationalDetails && (
-                <div className="reveal mt-10 rounded-[26px] border border-dashed border-charcoal/25 bg-stone/40 p-6">
-                  <p className="text-sm text-charcoal/75 leading-relaxed">
-                    <strong className="font-display text-base text-charcoal block mb-1">
-                      Operational details coming soon.
-                    </strong>
-                    Day-wise itinerary, route, accommodation, meals, inclusions
-                    and preparation notes are being verified with our guides.
-                    Start an enquiry below and we&rsquo;ll share the current
-                    operational brief directly.
-                  </p>
+              {hasOverview && (
+                <div className="reveal">
+                  {d.overviewEyebrow && <Eyebrow>{d.overviewEyebrow}</Eyebrow>}
+                  {d.overviewHeading && (
+                    <h2 className="mt-5 font-display text-3xl md:text-4xl leading-[1.08]">{d.overviewHeading}</h2>
+                  )}
+                  <div className="mt-6 max-w-3xl space-y-4">
+                    <RichTextView doc={trek.description} classes={overviewClasses} />
+                  </div>
                 </div>
               )}
 
@@ -165,33 +151,36 @@ async function TrekContent({
                   <h3 className="flex items-center gap-2 font-display text-2xl md:text-3xl">
                     <Route className="h-5 w-5 text-forest" aria-hidden /> Route
                   </h3>
-                  <p className="mt-4 text-sm leading-relaxed text-charcoal/80">
-                    {trek.route}
-                  </p>
+                  <p className="mt-4 text-sm leading-relaxed text-charcoal/80 whitespace-pre-line">{trek.route}</p>
                 </section>
               )}
 
               {trek.itinerary.length > 0 && (
                 <section className="reveal mt-14">
                   <h3 className="flex items-center gap-2 font-display text-2xl md:text-3xl">
-                    <CalendarDays className="h-5 w-5 text-forest" aria-hidden />{" "}
-                    Day-wise itinerary
+                    <CalendarDays className="h-5 w-5 text-forest" aria-hidden /> Day-wise itinerary
                   </h3>
                   <ol className="mt-6 space-y-5">
-                    {trek.itinerary.map((d) => (
-                      <li
-                        key={d.day}
-                        className="rounded-[26px] border border-charcoal/10 p-5"
-                      >
-                        <p className="text-[11px] uppercase tracking-[0.08em] text-forest">
-                          Day {d.day}
-                        </p>
-                        <h4 className="mt-1 font-display text-xl">{d.title}</h4>
-                        <p className="mt-2 text-sm leading-relaxed text-charcoal/80">
-                          {d.detail}
-                        </p>
-                      </li>
-                    ))}
+                    {trek.itinerary.map((day) => {
+                      const facts = [
+                        day.distanceKm && `${Number(day.distanceKm).toLocaleString("en-GB")} km`,
+                        formatAltitude(day.altitudeM),
+                      ].filter(Boolean);
+                      return (
+                        <li key={day.dayNumber} className="rounded-[26px] border border-charcoal/10 p-5">
+                          <p className="text-[11px] uppercase tracking-[0.08em] text-forest">
+                            Day {day.dayNumber}
+                            {facts.length > 0 && <span className="text-charcoal/50"> · {facts.join(" · ")}</span>}
+                          </p>
+                          <h4 className="mt-1 font-display text-xl">{day.title}</h4>
+                          {day.description && (
+                            <p className="mt-2 text-sm leading-relaxed text-charcoal/80 whitespace-pre-line">
+                              {day.description}
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ol>
                 </section>
               )}
@@ -201,23 +190,17 @@ async function TrekContent({
                   {trek.accommodation && (
                     <div>
                       <h3 className="flex items-center gap-2 font-display text-xl">
-                        <Tent className="h-5 w-5 text-forest" aria-hidden />{" "}
-                        Accommodation
+                        <Tent className="h-5 w-5 text-forest" aria-hidden /> Accommodation
                       </h3>
-                      <p className="mt-3 text-sm leading-relaxed text-charcoal/80">
-                        {trek.accommodation}
-                      </p>
+                      <p className={bodyText}>{trek.accommodation}</p>
                     </div>
                   )}
                   {trek.meals && (
                     <div>
                       <h3 className="flex items-center gap-2 font-display text-xl">
-                        <Utensils className="h-5 w-5 text-forest" aria-hidden />{" "}
-                        Meals
+                        <Utensils className="h-5 w-5 text-forest" aria-hidden /> Meals
                       </h3>
-                      <p className="mt-3 text-sm leading-relaxed text-charcoal/80">
-                        {trek.meals}
-                      </p>
+                      <p className={bodyText}>{trek.meals}</p>
                     </div>
                   )}
                 </section>
@@ -228,17 +211,13 @@ async function TrekContent({
                   {trek.inclusions.length > 0 && (
                     <div>
                       <h3 className="flex items-center gap-2 font-display text-xl">
-                        <Plus className="h-5 w-5 text-sage" aria-hidden />{" "}
-                        Inclusions
+                        <Plus className="h-5 w-5 text-sage" aria-hidden /> Inclusions
                       </h3>
                       <ul className="mt-3 space-y-2 text-sm text-charcoal/80">
-                        {trek.inclusions.map((i) => (
-                          <li key={i} className="pl-4 relative">
-                            <span
-                              aria-hidden
-                              className="absolute left-0 top-2 h-1.5 w-1.5 rounded-full bg-sage"
-                            />
-                            {i}
+                        {trek.inclusions.map((item) => (
+                          <li key={item} className="pl-4 relative">
+                            <span aria-hidden className="absolute left-0 top-2 h-1.5 w-1.5 rounded-full bg-sage" />
+                            {item}
                           </li>
                         ))}
                       </ul>
@@ -247,17 +226,13 @@ async function TrekContent({
                   {trek.exclusions.length > 0 && (
                     <div>
                       <h3 className="flex items-center gap-2 font-display text-xl">
-                        <Minus className="h-5 w-5 text-ember" aria-hidden />{" "}
-                        Exclusions
+                        <Minus className="h-5 w-5 text-ember" aria-hidden /> Exclusions
                       </h3>
                       <ul className="mt-3 space-y-2 text-sm text-charcoal/80">
-                        {trek.exclusions.map((i) => (
-                          <li key={i} className="pl-4 relative">
-                            <span
-                              aria-hidden
-                              className="absolute left-0 top-2 h-1.5 w-1.5 rounded-full bg-ember"
-                            />
-                            {i}
+                        {trek.exclusions.map((item) => (
+                          <li key={item} className="pl-4 relative">
+                            <span aria-hidden className="absolute left-0 top-2 h-1.5 w-1.5 rounded-full bg-ember" />
+                            {item}
                           </li>
                         ))}
                       </ul>
@@ -271,23 +246,17 @@ async function TrekContent({
                   {trek.preparation && (
                     <div>
                       <h3 className="flex items-center gap-2 font-display text-xl">
-                        <BookOpen className="h-5 w-5 text-forest" aria-hidden />{" "}
-                        Preparation
+                        <BookOpen className="h-5 w-5 text-forest" aria-hidden /> Preparation
                       </h3>
-                      <p className="mt-3 text-sm leading-relaxed text-charcoal/80">
-                        {trek.preparation}
-                      </p>
+                      <p className={bodyText}>{trek.preparation}</p>
                     </div>
                   )}
                   {trek.safety && (
                     <div>
                       <h3 className="flex items-center gap-2 font-display text-xl">
-                        <ShieldCheck className="h-5 w-5 text-forest" aria-hidden />{" "}
-                        Safety
+                        <ShieldCheck className="h-5 w-5 text-forest" aria-hidden /> Safety
                       </h3>
-                      <p className="mt-3 text-sm leading-relaxed text-charcoal/80">
-                        {trek.safety}
-                      </p>
+                      <p className={bodyText}>{trek.safety}</p>
                     </div>
                   )}
                 </section>
@@ -295,19 +264,12 @@ async function TrekContent({
 
               {trek.faqs.length > 0 && (
                 <section className="reveal mt-14">
-                  <h3 className="font-display text-2xl md:text-3xl">
-                    Frequently asked
-                  </h3>
+                  <h3 className="font-display text-2xl md:text-3xl">Frequently asked</h3>
                   <dl className="mt-6 space-y-5">
                     {trek.faqs.map((f, i) => (
-                      <div
-                        key={i}
-                        className="border-b border-charcoal/10 pb-5"
-                      >
-                        <dt className="font-display text-lg">{f.q}</dt>
-                        <dd className="mt-2 text-sm text-charcoal/80 leading-relaxed">
-                          {f.a}
-                        </dd>
+                      <div key={i} className="border-b border-charcoal/10 pb-5">
+                        <dt className="font-display text-lg">{f.question}</dt>
+                        <dd className="mt-2 text-sm text-charcoal/80 leading-relaxed whitespace-pre-line">{f.answer}</dd>
                       </div>
                     ))}
                   </dl>
@@ -317,43 +279,32 @@ async function TrekContent({
 
             <aside className="lg:col-span-4 lg:sticky lg:top-28 self-start reveal">
               <div className="rounded-[26px] border border-charcoal/15 bg-stone/40 p-7">
-                <p className="text-[11px] uppercase tracking-[0.08em] text-forest">
-                  Plan this trek
-                </p>
-                <h3 className="mt-3 font-display text-2xl">
-                  Walk {trek.name} with us.
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-charcoal/75">
-                  Pick a season, tell us about your group and we&rsquo;ll send
-                  a verified operational brief and current pricing.
-                </p>
-                <div className="mt-6 flex flex-col gap-3">
-                  <LinkButton href="/booking" variant="secondary" withArrow>
-                    Start an enquiry
-                  </LinkButton>
-                  {dest && (
-                    <LinkButton
-                      href={`/destinations/${dest.slug}`}
-                      variant="ghost"
-                    >
-                      About {dest.name}
-                    </LinkButton>
-                  )}
-                </div>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  <Pill tone="neutral">
-                    Difficulty · {fmtDifficulty(trek.difficulty)}
-                  </Pill>
-                  <Pill tone="neutral">
-                    {fmtDuration(trek.durationDays)}
-                  </Pill>
-                </div>
-                <div className="mt-5">
-                  <PlaceholderNote>
-                    Prices, inclusions and itinerary are shared directly on
-                    enquiry and never invented.
-                  </PlaceholderNote>
-                </div>
+                {d.planEyebrow && <p className="text-[11px] uppercase tracking-[0.08em] text-forest">{d.planEyebrow}</p>}
+                {planHeading && <h3 className="mt-3 font-display text-2xl">{planHeading}</h3>}
+                {d.planText && <p className="mt-3 text-sm leading-relaxed text-charcoal/75">{d.planText}</p>}
+                {(d.planButton || (dest && d.destinationButton)) && (
+                  <div className="mt-6 flex flex-col gap-3">
+                    {d.planButton && (
+                      <LinkButton href="/booking" variant="secondary" withArrow>
+                        {d.planButton}
+                      </LinkButton>
+                    )}
+                    {dest && d.destinationButton && (
+                      <LinkButton href={`/destinations/${dest.slug}`} variant="ghost">
+                        {fill(d.destinationButton, dest.name)}
+                      </LinkButton>
+                    )}
+                  </div>
+                )}
+                {pills.length > 0 && (
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    {pills.map((p) => (
+                      <Pill key={p} tone="neutral">
+                        {p}
+                      </Pill>
+                    ))}
+                  </div>
+                )}
               </div>
             </aside>
           </div>

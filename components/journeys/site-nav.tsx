@@ -13,14 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { CircleArrow, Peak } from "./icons";
 import { springStep, useReducedMotion } from "./shared";
 
-const LINKS = [
-  { href: "/about", label: "About" },
-  { href: "/destinations", label: "Destinations" },
-  { href: "/treks", label: "Treks" },
-  { href: "/guides", label: "Our Guides" },
-  { href: "/journal", label: "Journal" },
-  { href: "/contact", label: "Contact" },
-];
+export type NavLink = { href: string; label: string };
 
 // Every page opens with a dark full-width section. Next keeps visited routes
 // mounted but hidden, so skip anything that is not rendered.
@@ -33,7 +26,8 @@ function openingSection(): HTMLElement | null {
   return null;
 }
 
-export function SiteNav() {
+/** Labels come from the site settings; a link with an empty label isn't passed in. */
+export function SiteNav({ brand, links: LINKS, cta }: { brand: string; links: NavLink[]; cta: string }) {
   const pathname = usePathname();
   const reduced = useReducedMotion();
   const row = useRef<HTMLDivElement | null>(null);
@@ -123,7 +117,7 @@ export function SiteNav() {
           <i>
             <Peak />
           </i>
-          Mountain High
+          {brand}
         </Link>
 
         <div className="hj-links" ref={row} onMouseLeave={() => setHover("")}>
@@ -150,10 +144,12 @@ export function SiteNav() {
           </div>
         </div>
 
-        <Link className="hj-login" href="/booking">
-          <CircleArrow />
-          Book Your Adventure
-        </Link>
+        {cta && (
+          <Link className="hj-login" href="/booking">
+            <CircleArrow />
+            {cta}
+          </Link>
+        )}
 
         <button
           className="hj-menu"
@@ -177,9 +173,11 @@ export function SiteNav() {
               {l.label}
             </Link>
           ))}
-          <Link className="hj-drop-cta" href="/booking" onClick={() => setOpen(false)}>
-            Book Your Adventure
-          </Link>
+          {cta && (
+            <Link className="hj-drop-cta" href="/booking" onClick={() => setOpen(false)}>
+              {cta}
+            </Link>
+          )}
         </div>
       </nav>
     </div>

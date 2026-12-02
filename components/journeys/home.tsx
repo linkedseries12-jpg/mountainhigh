@@ -2,83 +2,33 @@
 
 // Mountain High's home page, built on the Himal Journeys Template by
 // Kedhareswer Naidu (MIT), see ./TEMPLATE-LICENSE.md. Layout, styling and
-// motion come from the template; every word and number is Mountain High's own
-// (from the old home sections and /data). Numbers are counted from the data or
-// already stated in site copy. Nothing is invented (PRODUCT.md).
+// motion come from the template; every word, number and photo comes from the
+// home page's content in the CMS (pages.home). Empty fields and switched-off
+// sections are left out.
 
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Compass, Leaf, Mountain, Users } from "lucide-react";
+import type { PageData } from "@/lib/content/schemas/pages";
 import { TrekCoverflow, type JourneyTrek } from "./coverflow";
 import { Arrow, RouteMark } from "./icons";
 import { Roll, useInView, useReducedMotion } from "./shared";
 
-export type HomeDestination = { slug: string; name: string; region: string; tagline: string; image: string };
+export type HomeImage = { url: string; alt: string };
+export type HomeDestination = { slug: string; name: string; region: string; tagline: string; image: string | null };
 export type HomePost = {
   slug: string;
   title: string;
   excerpt: string;
   category: string;
-  image: string;
+  image: string | null;
   dateISO: string;
   dateLabel: string;
 };
-export type HomeStat = { value: string; label: string };
+export type HomeContent = PageData<"home">;
 
-// IMPECCABLE-ASSET-GATE: hero/background. This is the Himal Journeys
-// template's own photograph, used at the owner's request. The template's README
-// describes it as ChatGPT-generated, so replace it with a real Mountain High
-// trip photograph before launch. See .impeccable/launch-gates.md §1.
-const HERO_IMAGE = "https://kedhar-components.pages.dev/himal-journeys-template/hero.webp";
-
-// Each phrase is drawn from the destination copy in data/destinations.ts.
-const PHRASES = ["ridges", "forest trails", "tea-garden paths", "high passes"];
-
-const ABOUT =
-  "Mountain High is run from the Eastern Himalayas, by people from the Eastern Himalayas. Our routes favour quiet over famous, slow over fast, and the knowledge of the people who live along the trail over anything else.";
-
-// Experiences: the three families from the old "Three ways to be here." section.
-const FAMILIES = [
-  { label: "On the trail", items: ["Guided trekking", "Backpacking", "Trail discoveries"] },
-  { label: "In the forest", items: ["Birdwatching", "Photography"] },
-  { label: "In the village", items: ["Cultural exploration", "Local food"] },
-];
-const MOST = Math.max(...FAMILIES.map((f) => f.items.length));
-
-const WHO = [
-  { label: "Guides & hosts", value: "From Darjeeling, Sikkim & the Dooars" },
-  { label: "Group size", value: "Small groups" },
-  { label: "Based in", value: "Siliguri, West Bengal" },
-  { label: "We reply", value: "Within two working days" },
-];
-
-const PILLARS = [
-  {
-    icon: Leaf,
-    title: "Responsible tourism",
-    detail:
-      "Small groups, no single-use plastic on trail, and itineraries designed to leave trails and villages better than we found them.",
-  },
-  {
-    icon: Users,
-    title: "Local employment",
-    detail:
-      "Guides, porters, drivers and homestay hosts are all from the regions we trek through. Their knowledge is the trip.",
-  },
-  {
-    icon: Mountain,
-    title: "Respect for nature",
-    detail:
-      "We stay out of nesting sites, keep distance from wildlife, and treat every forest the way we'd like ours to be treated.",
-  },
-  {
-    icon: Compass,
-    title: "Cultural preservation",
-    detail:
-      "Community-based experiences — monastery visits, village meals, traditional cooking — on the hosts' terms, never performance-led.",
-  },
-];
+const PILLAR_ICONS = { leaf: Leaf, users: Users, mountain: Mountain, compass: Compass } as const;
 
 const delay = (ms: number) => ({ "--rd": `${ms}ms` }) as CSSProperties;
 
@@ -161,16 +111,21 @@ function MorphPhrase({ phrases, reduced }: { phrases: string[]; reduced: boolean
 }
 
 export function JourneysHome({
+  content,
+  heroImage,
+  travelImage,
   treks,
   destinations,
   posts,
-  stats,
 }: {
+  content: HomeContent;
+  heroImage: HomeImage | null;
+  travelImage: HomeImage | null;
   treks: JourneyTrek[];
   destinations: HomeDestination[];
   posts: HomePost[];
-  stats: HomeStat[];
 }) {
+  const { hero, featured, about: aboutCopy, travel, stats, destinations: destCopy, philosophy, journal } = content;
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement | null>(null);
   const heroBg = useRef<HTMLDivElement | null>(null);
@@ -182,6 +137,12 @@ export function JourneysHome({
   const [who, setWho] = useState(false);
   const bentoOn = useInView(bentoRef);
   const statsOn = useInView(statsRef);
+
+  const whoRows = travel.whoRows.filter((r) => r.label || r.value);
+  const ways = travel.ways.filter((w) => w.label);
+  const most = Math.max(1, ...ways.map((w) => w.items.length));
+  const statItems = stats.items.filter((s) => s.value || s.label);
+  const pillars = philosophy.pillars.filter((p) => p.title || p.text);
 
   // Scroll reveals. This runs after this tree has hydrated, so marking
   // elements with a data attribute cannot cause a hydration mismatch.
@@ -250,284 +211,336 @@ export function JourneysHome({
       {/* ---------- Hero ---------- */}
       <section className="hj-hero" aria-labelledby="hero-heading">
         <div className="hj-hero-bg" ref={heroBg}>
-          <Image
-            className="hj-hero-img"
-            src={HERO_IMAGE}
-            alt="Snow peaks at dawn above dark forested ridges"
-            fill
-            priority
-            sizes="100vw"
-          />
+          {heroImage && (
+            <Image className="hj-hero-img" src={heroImage.url} alt={heroImage.alt} fill priority sizes="100vw" />
+          )}
         </div>
         <div className="hj-hero-tint" />
         <h1 className="hj-h1" id="hero-heading">
           <span>
-            <span className="hj-rise" style={{ animationDelay: "250ms" }}>
-              Walk these
-            </span>{" "}
-            <span className="hj-rise hj-morph-line" style={{ animationDelay: "380ms" }}>
-              <MorphPhrase phrases={PHRASES} reduced={reduced} />
-            </span>
+            {hero.headingStart && (
+              <span className="hj-rise" style={{ animationDelay: "250ms" }}>
+                {hero.headingStart}
+              </span>
+            )}{" "}
+            {hero.rotatingWords.length > 0 && (
+              <span className="hj-rise hj-morph-line" style={{ animationDelay: "380ms" }}>
+                <MorphPhrase phrases={hero.rotatingWords} reduced={reduced} />
+              </span>
+            )}
           </span>{" "}
           <span>
-            {"with the people who live here.".split(" ").map((w, k) => (
-              <span key={k}>
-                <span className="hj-rise" style={{ animationDelay: `${520 + k * 90}ms` }}>
-                  {w}
-                </span>{" "}
-              </span>
-            ))}
+            {hero.headingEnd
+              .split(" ")
+              .filter(Boolean)
+              .map((w, k) => (
+                <span key={k}>
+                  <span className="hj-rise" style={{ animationDelay: `${520 + k * 90}ms` }}>
+                    {w}
+                  </span>{" "}
+                </span>
+              ))}
           </span>
         </h1>
         <div className="hj-hero-foot">
-          <p className="hj-rise" style={{ animationDelay: "900ms" }}>
-            Darjeeling, Sikkim, Nepal, Bhutan, Neora Valley, Kalimpong, the Dooars &mdash; guided by people who grew
-            up on these trails, not freelancers flown in for the season.
-          </p>
-          <Link className="hj-cta hj-rise" style={{ animationDelay: "1050ms" }} href="/booking">
-            <span className="hj-cta-t">
-              <span>Plan Your Trek</span>
-              <span aria-hidden="true">Book Your Adventure</span>
-            </span>
-            <span className="hj-cta-dot" aria-hidden="true">
-              <Arrow />
-            </span>
-          </Link>
+          {hero.text && (
+            <p className="hj-rise" style={{ animationDelay: "900ms" }}>
+              {hero.text}
+            </p>
+          )}
+          {hero.ctaLabel && (
+            <Link className="hj-cta hj-rise" style={{ animationDelay: "1050ms" }} href="/booking">
+              <span className="hj-cta-t">
+                <span>{hero.ctaLabel}</span>
+                <span aria-hidden="true">{hero.ctaHoverLabel || hero.ctaLabel}</span>
+              </span>
+              <span className="hj-cta-dot" aria-hidden="true">
+                <Arrow />
+              </span>
+            </Link>
+          )}
         </div>
       </section>
 
       {/* ---------- Featured treks ---------- */}
-      <section className="hj-tours" aria-labelledby="treks-heading">
-        <span className="hj-pill" data-rv="">
-          Featured treks
-        </span>
-        <h2 className="hj-h2" id="treks-heading" data-rv="" style={delay(90)}>
-          A short list of
-          <br />
-          <span className="hj-serif">trails we know well.</span>
-        </h2>
-        <div data-rv="" style={delay(180)}>
-          <TrekCoverflow treks={treks} reduced={reduced} />
-        </div>
-      </section>
+      {featured.visible && treks.length > 0 && (
+        <section className="hj-tours" aria-labelledby="treks-heading">
+          {featured.pill && (
+            <span className="hj-pill" data-rv="">
+              {featured.pill}
+            </span>
+          )}
+          <h2 className="hj-h2" id="treks-heading" data-rv="" style={delay(90)}>
+            {featured.heading}
+            {featured.heading && featured.accent && <br />}
+            {featured.accent && <span className="hj-serif">{featured.accent}</span>}
+          </h2>
+          <div data-rv="" style={delay(180)}>
+            <TrekCoverflow treks={treks} reduced={reduced} allTreksLabel={featured.allTreksLabel} />
+          </div>
+        </section>
+      )}
 
       {/* ---------- Who we are ---------- */}
-      <section className="hj-about" aria-labelledby="about-label">
-        <span className="hj-pill" id="about-label" data-rv="">
-          Who we are
-        </span>
-        <div className="hj-about-copy">
-          <p ref={about}>
-            <span className="hj-sr">{ABOUT}</span>
-            {ABOUT.split(" ").map((w, k) => (
-              <span key={k} aria-hidden="true">
-                <span className="hj-word">{w}</span>{" "}
-              </span>
-            ))}
-          </p>
-          <Link className="hj-more" href="/about" data-rv="">
-            Our story
-          </Link>
-        </div>
-      </section>
-
-      {/* ---------- How we travel ---------- */}
-      <section className="hj-bento" ref={bentoRef} aria-label="How we travel">
-        <div className="hj-tile hj-darkc" data-rv="">
-          <div className="hj-darkc-top">
-            <RouteMark />
-            <span className="hj-switch">
-              <span className="hj-switch-l" aria-hidden="true">
-                <span style={{ transform: roll(guided) }}>guided trek</span>
-                <span style={{ transform: roll(guided) }}>backpacking</span>
-              </span>
-              <button
-                className="hj-track"
-                type="button"
-                role="switch"
-                aria-checked={guided}
-                aria-label="Guided trek"
-                data-moving={moving ? "" : undefined}
-                onClick={flip}
-              >
-                <span className="hj-knob" />
-              </button>
+      {aboutCopy.visible && aboutCopy.text && (
+        <section className="hj-about" aria-labelledby="about-label">
+          {aboutCopy.pill && (
+            <span className="hj-pill" id="about-label" data-rv="">
+              {aboutCopy.pill}
             </span>
-          </div>
-          <div className="hj-darkc-copy">
-            <p data-off={guided ? undefined : ""} aria-hidden={!guided}>
-              Classic Himalayan treks, guided end to end and paced to the season and your group &mdash;{" "}
-              <b>quiet over famous, slow over fast.</b>
-            </p>
-            <p data-off={guided ? "" : undefined} aria-hidden={guided}>
-              Lighter village-to-village backpacking, with homestays, monastery visits and meals cooked by your hosts
-              &mdash; <b>on their terms.</b>
-            </p>
-          </div>
-          <Link className="hj-tailor" href="/booking">
-            <span className="hj-tailor-t">
-              <span style={{ transform: roll(guided) }} aria-hidden={!guided}>
-                Plan a Trek
-              </span>
-              <span style={{ transform: roll(guided) }} aria-hidden={guided}>
-                Go Backpacking
-              </span>
-            </span>
-          </Link>
-        </div>
-
-        <div className="hj-tile hj-photo" data-rv="" style={delay(110)}>
-          <Image
-            className="hj-photo-img"
-            src="https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=format&fit=crop&w=1600&q=85"
-            alt="A ridgeline trail disappearing into the Himalayan cloud"
-            fill
-            sizes="(max-width: 860px) 100vw, 33vw"
-          />
-          <button
-            className="hj-mfy"
-            type="button"
-            aria-expanded={who}
-            onClick={() => setWho((v) => !v)}
-            onMouseLeave={() => setWho(false)}
-          >
-            <span className="hj-mfy-h">
-              Who walks with you
-              <span className="hj-mfy-plus" aria-hidden="true" />
-            </span>
-            <span className="hj-mfy-b">
-              {WHO.map((r) => (
-                <span className="hj-mfy-row" key={r.label}>
-                  <span>{r.label}</span>
-                  {r.value}
+          )}
+          <div className="hj-about-copy">
+            <p ref={about}>
+              <span className="hj-sr">{aboutCopy.text}</span>
+              {aboutCopy.text.split(" ").map((w, k) => (
+                <span key={k} aria-hidden="true">
+                  <span className="hj-word">{w}</span>{" "}
                 </span>
               ))}
-            </span>
-          </button>
-        </div>
-
-        <div className="hj-tile hj-statc" data-rv="" style={delay(220)}>
-          <div className="hj-big">
-            <Roll value={String(FAMILIES.length)} on={bentoOn} delay={300} />
+            </p>
+            {aboutCopy.linkLabel && (
+              <Link className="hj-more" href="/about" data-rv="">
+                {aboutCopy.linkLabel}
+              </Link>
+            )}
           </div>
-          <h3>Ways to be here</h3>
-          <p>Pick one, or stitch a few together &mdash; most of our trips do.</p>
-          <div className="hj-bars">
-            {FAMILIES.map((f, r) => (
-              <div className="hj-bar" key={f.label} title={f.items.join(" · ")}>
-                <span>{f.label}</span>
-                <span className="hj-dots" data-on={bentoOn ? "" : undefined} aria-hidden="true">
-                  {Array.from({ length: Math.round((13 * f.items.length) / MOST) }, (_, k) => (
-                    <i key={k} style={{ transitionDelay: `${450 + r * 160 + k * 45}ms` }} />
+        </section>
+      )}
+
+      {/* ---------- How we travel ---------- */}
+      {travel.visible && (
+        <section className="hj-bento" ref={bentoRef} aria-label="How we travel">
+          <div className="hj-tile hj-darkc" data-rv="">
+            <div className="hj-darkc-top">
+              <RouteMark />
+              <span className="hj-switch">
+                <span className="hj-switch-l" aria-hidden="true">
+                  <span style={{ transform: roll(guided) }}>{travel.guidedLabel}</span>
+                  <span style={{ transform: roll(guided) }}>{travel.backpackingLabel}</span>
+                </span>
+                <button
+                  className="hj-track"
+                  type="button"
+                  role="switch"
+                  aria-checked={guided}
+                  aria-label={travel.guidedLabel ? travel.guidedLabel[0].toUpperCase() + travel.guidedLabel.slice(1) : "Guided"}
+                  data-moving={moving ? "" : undefined}
+                  onClick={flip}
+                >
+                  <span className="hj-knob" />
+                </button>
+              </span>
+            </div>
+            <div className="hj-darkc-copy">
+              <p data-off={guided ? undefined : ""} aria-hidden={!guided}>
+                {travel.guidedText} {travel.guidedEmphasis && <b>{travel.guidedEmphasis}</b>}
+              </p>
+              <p data-off={guided ? "" : undefined} aria-hidden={guided}>
+                {travel.backpackingText} {travel.backpackingEmphasis && <b>{travel.backpackingEmphasis}</b>}
+              </p>
+            </div>
+            {(travel.guidedButton || travel.backpackingButton) && (
+              <Link className="hj-tailor" href="/booking">
+                <span className="hj-tailor-t">
+                  <span style={{ transform: roll(guided) }} aria-hidden={!guided}>
+                    {travel.guidedButton || travel.backpackingButton}
+                  </span>
+                  <span style={{ transform: roll(guided) }} aria-hidden={guided}>
+                    {travel.backpackingButton || travel.guidedButton}
+                  </span>
+                </span>
+              </Link>
+            )}
+          </div>
+
+          <div className="hj-tile hj-photo" data-rv="" style={delay(110)}>
+            {travelImage && (
+              <Image
+                className="hj-photo-img"
+                src={travelImage.url}
+                alt={travelImage.alt}
+                fill
+                sizes="(max-width: 860px) 100vw, 33vw"
+              />
+            )}
+            {whoRows.length > 0 && (
+              <button
+                className="hj-mfy"
+                type="button"
+                aria-expanded={who}
+                onClick={() => setWho((v) => !v)}
+                onMouseLeave={() => setWho(false)}
+              >
+                <span className="hj-mfy-h">
+                  {travel.whoHeading}
+                  <span className="hj-mfy-plus" aria-hidden="true" />
+                </span>
+                <span className="hj-mfy-b">
+                  {whoRows.map((r) => (
+                    <span className="hj-mfy-row" key={r.label}>
+                      <span>{r.label}</span>
+                      {r.value}
+                    </span>
                   ))}
                 </span>
-                <span>
-                  <Roll value={String(f.items.length)} on={bentoOn} delay={500 + r * 160} />
-                </span>
-              </div>
-            ))}
+              </button>
+            )}
           </div>
-        </div>
-      </section>
+
+          {ways.length > 0 && (
+            <div className="hj-tile hj-statc" data-rv="" style={delay(220)}>
+              <div className="hj-big">
+                <Roll value={String(ways.length)} on={bentoOn} delay={300} />
+              </div>
+              {travel.waysHeading && <h3>{travel.waysHeading}</h3>}
+              {travel.waysText && <p>{travel.waysText}</p>}
+              <div className="hj-bars">
+                {ways.map((f, r) => (
+                  <div className="hj-bar" key={f.label} title={f.items.join(" · ")}>
+                    <span>{f.label}</span>
+                    <span className="hj-dots" data-on={bentoOn ? "" : undefined} aria-hidden="true">
+                      {Array.from({ length: Math.round((13 * f.items.length) / most) }, (_, k) => (
+                        <i key={k} style={{ transitionDelay: `${450 + r * 160 + k * 45}ms` }} />
+                      ))}
+                    </span>
+                    <span>
+                      <Roll value={String(f.items.length)} on={bentoOn} delay={500 + r * 160} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ---------- In numbers ---------- */}
-      <section className="hj-stats" ref={statsRef} aria-label="In numbers">
-        {stats.map((s, k) => (
-          <div className="hj-stat" key={s.label} data-rv="" style={delay(k * 90)}>
-            <strong>
-              <Roll value={s.value} on={statsOn} delay={k * 140} />
-            </strong>
-            <span>{s.label}</span>
-          </div>
-        ))}
-      </section>
+      {stats.visible && statItems.length > 0 && (
+        <section className="hj-stats" ref={statsRef} aria-label="In numbers">
+          {statItems.map((s, k) => (
+            <div className="hj-stat" key={`${s.label}-${k}`} data-rv="" style={delay(k * 90)}>
+              <strong>
+                <Roll value={s.value} on={statsOn} delay={k * 140} />
+              </strong>
+              <span>{s.label}</span>
+            </div>
+          ))}
+        </section>
+      )}
 
       {/* ---------- Destinations (added in the template's language) ---------- */}
-      <section className="hj-sec" aria-labelledby="destinations-heading">
-        <span className="hj-pill" data-rv="">
-          Destinations
-        </span>
-        <h2 className="hj-h2" id="destinations-heading" data-rv="" style={delay(90)}>
-          Where <span className="hj-serif">we go.</span>
-        </h2>
-        <p className="hj-lede" data-rv="" style={delay(150)}>
-          Seven corners of the Eastern Himalayas, each with its own trails, villages and quiet corners we come back
-          to.
-        </p>
-        <ul className="hj-dest">
-          {destinations.map((d, i) => (
-            <li key={d.slug} data-rv="" style={delay((i % 3) * 90)}>
-              <Link className="hj-place" href={`/destinations/${d.slug}`}>
-                <Image className="hj-place-img" src={d.image} alt="" fill sizes="(max-width: 860px) 100vw, 50vw" />
-                <span className="hj-place-chip">{d.region}</span>
-                <span className="hj-place-go" aria-hidden="true">
-                  <Arrow />
-                </span>
-                <div className="hj-place-body">
-                  <h3>{d.name}</h3>
-                  <p>{d.tagline}</p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {destCopy.visible && destinations.length > 0 && (
+        <section className="hj-sec" aria-labelledby="destinations-heading">
+          {destCopy.pill && (
+            <span className="hj-pill" data-rv="">
+              {destCopy.pill}
+            </span>
+          )}
+          <h2 className="hj-h2" id="destinations-heading" data-rv="" style={delay(90)}>
+            {destCopy.heading} {destCopy.accent && <span className="hj-serif">{destCopy.accent}</span>}
+          </h2>
+          {destCopy.lede && (
+            <p className="hj-lede" data-rv="" style={delay(150)}>
+              {destCopy.lede}
+            </p>
+          )}
+          <ul className="hj-dest">
+            {destinations.map((d, i) => (
+              <li key={d.slug} data-rv="" style={delay((i % 3) * 90)}>
+                <Link className="hj-place" href={`/destinations/${d.slug}`}>
+                  {d.image && (
+                    <Image className="hj-place-img" src={d.image} alt="" fill sizes="(max-width: 860px) 100vw, 50vw" />
+                  )}
+                  {d.region && <span className="hj-place-chip">{d.region}</span>}
+                  <span className="hj-place-go" aria-hidden="true">
+                    <Arrow />
+                  </span>
+                  <div className="hj-place-body">
+                    <h3>{d.name}</h3>
+                    {d.tagline && <p>{d.tagline}</p>}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ---------- Philosophy (added) ---------- */}
-      <section className="hj-sec" aria-labelledby="philosophy-heading">
-        <span className="hj-pill" data-rv="">
-          Our philosophy
-        </span>
-        <h2 className="hj-h2" id="philosophy-heading" data-rv="" style={delay(90)}>
-          Travel deeper. <span className="hj-serif">Leave lighter.</span>
-        </h2>
-        <p className="hj-lede" data-rv="" style={delay(150)}>
-          Four quiet principles guide every trek we run &mdash; because the Himalayas are not a backdrop, they are a
-          living place with people, animals and histories of their own.
-        </p>
-        <ul className="hj-pillars">
-          {PILLARS.map(({ icon: Icon, title, detail }, i) => (
-            <li className="hj-pillar" key={title} data-rv="" style={delay(i * 90)}>
-              <Icon strokeWidth={1.5} aria-hidden />
-              <h3>{title}</h3>
-              <p>{detail}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {philosophy.visible && (
+        <section className="hj-sec" aria-labelledby="philosophy-heading">
+          {philosophy.pill && (
+            <span className="hj-pill" data-rv="">
+              {philosophy.pill}
+            </span>
+          )}
+          <h2 className="hj-h2" id="philosophy-heading" data-rv="" style={delay(90)}>
+            {philosophy.heading} {philosophy.accent && <span className="hj-serif">{philosophy.accent}</span>}
+          </h2>
+          {philosophy.lede && (
+            <p className="hj-lede" data-rv="" style={delay(150)}>
+              {philosophy.lede}
+            </p>
+          )}
+          {pillars.length > 0 && (
+            <ul className="hj-pillars">
+              {pillars.map(({ icon, title, text }, i) => {
+                const Icon = PILLAR_ICONS[icon];
+                return (
+                  <li className="hj-pillar" key={`${title}-${i}`} data-rv="" style={delay(i * 90)}>
+                    <Icon strokeWidth={1.5} aria-hidden />
+                    {title && <h3>{title}</h3>}
+                    {text && <p>{text}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* ---------- Journal (added) ---------- */}
-      <section className="hj-sec" aria-labelledby="journal-heading">
-        <span className="hj-pill" data-rv="">
-          The journal
-        </span>
-        <h2 className="hj-h2" id="journal-heading" data-rv="" style={delay(90)}>
-          Field notes <span className="hj-serif">from the trail.</span>
-        </h2>
-        <ul className="hj-posts">
-          {posts.map((p, i) => (
-            <li className="hj-post" key={p.slug} data-rv="" style={delay(i * 90)}>
-              <Link className="hj-post-img" href={`/journal/${p.slug}`} tabIndex={-1} aria-hidden="true">
-                <Image src={p.image} alt="" fill sizes="(max-width: 860px) 100vw, 33vw" />
+      {journal.visible && posts.length > 0 && (
+        <section className="hj-sec" aria-labelledby="journal-heading">
+          {journal.pill && (
+            <span className="hj-pill" data-rv="">
+              {journal.pill}
+            </span>
+          )}
+          <h2 className="hj-h2" id="journal-heading" data-rv="" style={delay(90)}>
+            {journal.heading} {journal.accent && <span className="hj-serif">{journal.accent}</span>}
+          </h2>
+          <ul className="hj-posts">
+            {posts.map((p, i) => (
+              <li className="hj-post" key={p.slug} data-rv="" style={delay(i * 90)}>
+                <Link className="hj-post-img" href={`/journal/${p.slug}`} tabIndex={-1} aria-hidden="true">
+                  {p.image && <Image src={p.image} alt="" fill sizes="(max-width: 860px) 100vw, 33vw" />}
+                </Link>
+                <div className="hj-post-meta">
+                  {p.category && (
+                    <>
+                      <span>{p.category}</span>
+                      <span aria-hidden="true">&middot;</span>
+                    </>
+                  )}
+                  <time dateTime={p.dateISO}>{p.dateLabel}</time>
+                </div>
+                <h3>
+                  <Link href={`/journal/${p.slug}`}>{p.title}</Link>
+                </h3>
+                {p.excerpt && <p>{p.excerpt}</p>}
+              </li>
+            ))}
+          </ul>
+          {journal.linkLabel && (
+            <div className="hj-sec-foot" data-rv="">
+              <Link className="hj-more" href="/journal">
+                {journal.linkLabel}
               </Link>
-              <div className="hj-post-meta">
-                <span>{p.category}</span>
-                <span aria-hidden="true">&middot;</span>
-                <time dateTime={p.dateISO}>{p.dateLabel}</time>
-              </div>
-              <h3>
-                <Link href={`/journal/${p.slug}`}>{p.title}</Link>
-              </h3>
-              <p>{p.excerpt}</p>
-            </li>
-          ))}
-        </ul>
-        <div className="hj-sec-foot" data-rv="">
-          <Link className="hj-more" href="/journal">
-            Read the journal
-          </Link>
-        </div>
-      </section>
+            </div>
+          )}
+        </section>
+      )}
       <div className="hj-home-end" aria-hidden="true" />
     </div>
   );

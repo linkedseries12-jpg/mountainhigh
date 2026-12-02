@@ -1,75 +1,72 @@
-import { JourneysHome } from "@/components/journeys/home";
+import type { Metadata } from "next";
+import { JourneysHome, type HomeImage } from "@/components/journeys/home";
 import type { JourneyTrek } from "@/components/journeys/coverflow";
-import { getFeaturedTreks, treks } from "@/data/treks";
-import { destinations, getDestination } from "@/data/destinations";
-import { posts } from "@/data/journal";
+import { formatAltitude, formatDate, formatDifficulty, formatDuration, formatMonths, isoDay } from "@/lib/content/format";
+import { pageMetadata } from "@/lib/content/metadata";
+import { getMediaItems, getPage, getTrekPlans, listDestinations, listPosts, listTreks, type MediaItem } from "@/lib/content/queries";
 
-// Everything is mapped and formatted here, on the server, so the client
+// Everything is read and formatted here, on the server, so the client
 // component never formats locale-dependent text during hydration.
 
-function country(region: string) {
-  return region.includes("India") ? "India" : region;
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("home", "/");
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
+const image = (m: MediaItem | null | undefined): HomeImage | null => (m ? { url: m.url, alt: m.alt } : null);
 
-export default function HomePage() {
-  // Operational fields stay null until Mountain High verifies them (PRODUCT.md);
-  // the UI shows "Coming soon" for each one.
-  const featured: JourneyTrek[] = getFeaturedTreks()
-    .slice(0, 6)
-    .map((t) => ({
-      slug: t.slug,
-      name: t.name,
-      image: t.image,
-      location: t.location,
-      destination: getDestination(t.destinationSlug)?.name ?? t.location,
-      summary: t.summary,
-      overview: t.overview,
-      days: t.durationDays ? `${t.durationDays} days` : null,
-      difficulty: t.difficulty ? t.difficulty[0].toUpperCase() + t.difficulty.slice(1) : null,
-      season: t.bestSeasons.length ? t.bestSeasons.join(" · ") : null,
-      altitude: t.maxAltitudeM ? `${t.maxAltitudeM.toLocaleString("en-GB")} m` : null,
-      plan: t.itinerary.map(({ day, title }) => ({ day, title })),
-    }));
+export default async function HomePage() {
+  const [{ data }, allTreks, destinations, posts] = await Promise.all([
+    getPage("home"),
+    listTreks(),
+    listDestinations(),
+    listPosts(),
+  ]);
 
-  const latestPosts = [...posts]
-    .sort((a, b) => b.dateISO.localeCompare(a.dateISO))
-    .slice(0, 3)
-    .map((p) => ({
-      slug: p.slug,
-      title: p.title,
-      excerpt: p.excerpt,
-      category: p.category,
-      image: p.image,
-      dateISO: p.dateISO,
-      dateLabel: formatDate(p.dateISO),
-    }));
+  // Featured treks in the order the owner chose, skipping any that were unpublished.
+  const byId = new Map(allTreks.map((t) => [t.id, t]));
+  const featured = data.featured.trekIds.map((id) => byId.get(id)).filter((t) => !!t);
+  const [media, plans] = await Promise.all([
+    getMediaItems([data.hero.imageId, data.travel.imageId]),
+    getTrekPlans(featured.map((t) => t.id)),
+  ]);
 
-  // Counted from the data, or stated in the site's own copy (the Sandakphu
-  // trek: "four of the five tallest peaks on the planet in one sweep").
-  const countries = Array.from(new Set(destinations.map((d) => country(d.region))));
-  const stats = [
-    { value: String(treks.length), label: "Treks we know well" },
-    { value: String(destinations.length), label: "Regions we walk" },
-    { value: String(countries.length), label: `Countries — ${countries.join(", ")}` },
-    { value: "4 of 5", label: "Tallest peaks, seen from Sandakphu" },
-  ];
+  const treks: JourneyTrek[] = featured.map((t) => ({
+    slug: t.slug,
+    name: t.title,
+    image: t.cover?.url ?? null,
+    location: t.locationLabel ?? "",
+    destination: t.destination?.name ?? t.locationLabel ?? "",
+    summary: t.summary ?? "",
+    overview: t.overview,
+    days: formatDuration(t.durationDays),
+    difficulty: formatDifficulty(t.difficulty),
+    season: formatMonths(t.bestMonths),
+    altitude: formatAltitude(t.maxAltitudeM),
+    plan: plans[t.id] ?? [],
+  }));
 
   return (
     <JourneysHome
-      treks={featured}
-      destinations={destinations.map(({ slug, name, region, tagline, image }) => ({
-        slug,
-        name,
-        region,
-        tagline,
-        image,
+      content={data}
+      heroImage={image(data.hero.imageId ? media[data.hero.imageId] : null)}
+      travelImage={image(data.travel.imageId ? media[data.travel.imageId] : null)}
+      treks={treks}
+      destinations={destinations.map((d) => ({
+        slug: d.slug,
+        name: d.name,
+        region: d.region ?? "",
+        tagline: d.tagline ?? "",
+        image: d.hero?.url ?? null,
       }))}
-      posts={latestPosts}
-      stats={stats}
+      posts={posts.slice(0, 3).map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        excerpt: p.excerpt ?? "",
+        category: p.category?.name ?? "",
+        image: p.cover?.url ?? null,
+        dateISO: isoDay(p.publishedAt),
+        dateLabel: formatDate(p.publishedAt),
+      }))}
     />
   );
 }

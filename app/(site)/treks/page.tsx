@@ -1,34 +1,27 @@
 import type { Metadata } from "next";
-import { PageHero } from "@/components/ui/page-hero";
-import {
-  Container,
-  Section,
-} from "@/components/ui/primitives";
+import { ContentHero } from "@/components/site/content-hero";
+import { Container, Section } from "@/components/ui/primitives";
 import { TrekCatalog } from "@/components/sections/trek-catalog";
-import { treks } from "@/data/treks";
+import { toTrekCard } from "@/components/sections/trek-grid";
+import { pageMetadata } from "@/lib/content/metadata";
+import { getPage, listDestinations, listTreks } from "@/lib/content/queries";
 
-export const metadata: Metadata = {
-  title: "Trekking Experiences",
-  description:
-    "Our catalogue of Eastern Himalayan treks. Filter by destination, difficulty, duration and experience type.",
-  alternates: { canonical: "/treks" },
-};
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("treks", "/treks");
+}
 
-export default function TreksPage() {
+export default async function TreksPage() {
+  const [{ data }, treks, destinations] = await Promise.all([getPage("treks"), listTreks(), listDestinations()]);
   return (
     <>
-      <PageHero
-        image="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=2400&q=85"
-        alt="A trekker crossing a high Himalayan ridge"
-        eyebrow="Trekking experiences"
-        title="The trails"
-        accent="we walk."
-        lede="Everything from quiet two-day village walks to committing high-altitude traverses. Operational details are published after verification — we won’t invent what we can’t confirm."
-      />
+      <ContentHero hero={data.hero} />
 
       <Section tone="bone">
         <Container>
-          <TrekCatalog treks={treks} />
+          <TrekCatalog
+            treks={treks.map(toTrekCard)}
+            destinations={destinations.map((d) => ({ slug: d.slug, name: d.name }))}
+          />
         </Container>
       </Section>
     </>

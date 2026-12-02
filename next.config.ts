@@ -30,24 +30,13 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // Only the media library: every image is uploaded in the admin (or was
+    // copied there by scripts/seed.ts), so no other host is allowed.
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-      // Hero photograph from the Himal Journeys template the home page is
-      // built on. See components/journeys/TEMPLATE-LICENSE.md.
-      {
-        protocol: "https",
-        hostname: "kedhar-components.pages.dev",
-        pathname: "/himal-journeys-template/**",
-      },
-      // Mountain High's own photos, uploaded to Cloudinary (cloud "trqe8zmb").
-      // Paste an image's delivery URL into /data to use it.
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-        pathname: "/trqe8zmb/**",
+        hostname: "*.public.blob.vercel-storage.com",
+        pathname: "/media/**",
       },
     ],
   },

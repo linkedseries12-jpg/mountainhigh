@@ -1,30 +1,27 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Post, JournalCategory } from "@/data/journal";
-import { JournalCard } from "@/components/sections/journal-strip";
+import { JournalCard, type JournalCardData } from "@/components/sections/journal-strip";
 import { Search } from "lucide-react";
 import { clsx } from "clsx";
 
-const CATEGORIES: (JournalCategory | "All")[] = [
-  "All",
-  "Trekking Guides",
-  "Himalayan Destinations",
-  "Travel Stories",
-  "Local Culture",
-  "Wildlife and Birdwatching",
-  "Responsible Tourism",
-  "Trail Discoveries",
-];
+const ALL = "all";
 
-export function JournalList({ posts }: { posts: Post[] }) {
+export function JournalList({
+  posts,
+  categories,
+}: {
+  posts: JournalCardData[];
+  categories: { id: string; name: string }[];
+}) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("All");
+  const [category, setCategory] = useState(ALL);
+  const tabs = [{ id: ALL, name: "All" }, ...categories];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return posts.filter((p) => {
-      if (category !== "All" && p.category !== category) return false;
+      if (category !== ALL && p.categoryId !== category) return false;
       if (q && !`${p.title} ${p.excerpt}`.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -52,33 +49,29 @@ export function JournalList({ posts }: { posts: Post[] }) {
         </p>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Filter by category"
-        className="mt-6 flex flex-wrap gap-2"
-      >
-        {CATEGORIES.map((c) => (
-          <button
-            key={c}
-            role="tab"
-            aria-selected={category === c}
-            onClick={() => setCategory(c)}
-            className={clsx(
-              "rounded-full border px-4 py-2 text-[11px] uppercase tracking-[0.08em] transition-colors",
-              category === c
-                ? "bg-forest text-bone border-forest"
-                : "border-charcoal/20 text-charcoal/70 hover:border-forest hover:text-ember"
-            )}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
+      {categories.length > 0 && (
+        <div role="tablist" aria-label="Filter by category" className="mt-6 flex flex-wrap gap-2">
+          {tabs.map((c) => (
+            <button
+              key={c.id}
+              role="tab"
+              aria-selected={category === c.id}
+              onClick={() => setCategory(c.id)}
+              className={clsx(
+                "rounded-full border px-4 py-2 text-[11px] uppercase tracking-[0.08em] transition-colors",
+                category === c.id
+                  ? "bg-forest text-bone border-forest"
+                  : "border-charcoal/20 text-charcoal/70 hover:border-forest hover:text-ember"
+              )}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {filtered.length === 0 ? (
-        <p className="mt-10 text-charcoal/60">
-          No entries match that search yet.
-        </p>
+        <p className="mt-10 text-charcoal/60">No entries match that search yet.</p>
       ) : (
         <div className="mt-12 grid gap-10 md:gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((p) => (

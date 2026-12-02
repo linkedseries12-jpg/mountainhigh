@@ -1,0 +1,1 @@
+ALTER TABLE "trek_destinations" ADD COLUMN "sort_order" integer DEFAULT 0 NOT NULL;

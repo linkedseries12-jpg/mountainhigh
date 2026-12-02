@@ -5,6 +5,7 @@ import "@/components/journeys/journeys.css";
 import { SiteNav } from "@/components/journeys/site-nav";
 import { SiteFoot } from "@/components/journeys/site-foot";
 import { RevealScript } from "@/components/ui/reveal-script";
+import { getSiteSettings, listDestinations } from "@/lib/content/queries";
 
 // The public site's <html> shell, shared by app/(site)/layout.tsx and
 // app/global-not-found.tsx. The admin has its own root layout (app/admin),
@@ -26,7 +27,17 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-export function SiteDocument({ children }: { children: ReactNode }) {
+export async function SiteDocument({ children }: { children: ReactNode }) {
+  const [settings, destinations] = await Promise.all([getSiteSettings(), listDestinations()]);
+  const { nav, brand } = settings;
+  const links = [
+    { href: "/about", label: nav.about },
+    { href: "/destinations", label: nav.destinations },
+    { href: "/treks", label: nav.treks },
+    { href: "/guides", label: nav.guides },
+    { href: "/journal", label: nav.journal },
+    { href: "/contact", label: nav.contact },
+  ].filter((l) => l.label);
   return (
     <html
       lang="en"
@@ -39,11 +50,15 @@ export function SiteDocument({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <SiteNav />
+        <SiteNav brand={brand.name} links={links} cta={nav.cta} />
         <main id="main" className="flex-1">
           {children}
         </main>
-        <SiteFoot />
+        <SiteFoot
+          settings={settings}
+          links={links}
+          destinations={destinations.map(({ slug, name }) => ({ slug, name }))}
+        />
         <RevealScript />
       </body>
     </html>

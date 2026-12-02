@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Trek } from "@/data/treks";
-import { destinations } from "@/data/destinations";
-import { TrekCard } from "@/components/sections/trek-grid";
+import { TrekCard, type TrekCardData } from "@/components/sections/trek-grid";
 import { Search } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -13,7 +11,6 @@ const DIFFICULTIES: { value: string; label: string }[] = [
   { value: "moderate", label: "Moderate" },
   { value: "challenging", label: "Challenging" },
   { value: "strenuous", label: "Strenuous" },
-  { value: "unverified", label: "Details to be published" },
 ];
 
 const DURATIONS = [
@@ -21,38 +18,45 @@ const DURATIONS = [
   { value: "short", label: "1–4 days" },
   { value: "medium", label: "5–8 days" },
   { value: "long", label: "9+ days" },
-  { value: "unverified", label: "Duration to be published" },
 ];
 
-export function TrekCatalog({ treks }: { treks: Trek[] }) {
+// The search box takes up whatever width the hidden filters leave.
+const SEARCH_SPAN: Record<number, string> = {
+  4: "md:col-span-4",
+  6: "md:col-span-6",
+  7: "md:col-span-7",
+  9: "md:col-span-9",
+};
+
+export function TrekCatalog({
+  treks,
+  destinations,
+}: {
+  treks: TrekCardData[];
+  destinations: { slug: string; name: string }[];
+}) {
   const [query, setQuery] = useState("");
   const [destination, setDestination] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
   const [duration, setDuration] = useState("all");
 
+  // A filter only shows once at least one trek has that detail.
+  const hasDifficulty = treks.some((t) => t.difficulty);
+  const hasDuration = treks.some((t) => t.durationDays);
+  const searchSpan = 4 + (hasDifficulty ? 0 : 3) + (hasDuration ? 0 : 2);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return treks.filter((t) => {
-      if (q && !`${t.name} ${t.location} ${t.summary}`.toLowerCase().includes(q))
-        return false;
+      if (q && !`${t.name} ${t.location} ${t.summary}`.toLowerCase().includes(q)) return false;
       if (destination !== "all" && t.destinationSlug !== destination) return false;
-      if (difficulty !== "all") {
-        if (difficulty === "unverified") {
-          if (t.difficulty !== null) return false;
-        } else if (t.difficulty !== difficulty) return false;
-      }
+      if (difficulty !== "all" && t.difficulty !== difficulty) return false;
       if (duration !== "all") {
-        if (duration === "unverified") {
-          if (t.durationDays !== null) return false;
-        } else if (t.durationDays === null) {
-          return false;
-        } else if (duration === "short" && t.durationDays > 4) return false;
-        else if (
-          duration === "medium" &&
-          (t.durationDays < 5 || t.durationDays > 8)
-        )
-          return false;
-        else if (duration === "long" && t.durationDays < 9) return false;
+        const days = t.durationDays;
+        if (!days) return false;
+        if (duration === "short" && days > 4) return false;
+        if (duration === "medium" && (days < 5 || days > 8)) return false;
+        if (duration === "long" && days < 9) return false;
       }
       return true;
     });
@@ -62,7 +66,12 @@ export function TrekCatalog({ treks }: { treks: Trek[] }) {
     <div>
       <div className="rounded-[26px] border border-charcoal/15 bg-bone p-5 md:p-6">
         <div className="grid gap-4 md:grid-cols-12 items-end">
-          <label className="md:col-span-4 flex flex-col gap-2 text-xs uppercase tracking-[0.08em] text-charcoal/70">
+          <label
+            className={clsx(
+              "flex flex-col gap-2 text-xs uppercase tracking-[0.08em] text-charcoal/70",
+              SEARCH_SPAN[searchSpan]
+            )}
+          >
             Search
             <span className="relative">
               <Search
@@ -84,25 +93,20 @@ export function TrekCatalog({ treks }: { treks: Trek[] }) {
             value={destination}
             onChange={setDestination}
             className="md:col-span-3"
-            options={[
-              { value: "all", label: "All destinations" },
-              ...destinations.map((d) => ({ value: d.slug, label: d.name })),
-            ]}
+            options={[{ value: "all", label: "All destinations" }, ...destinations.map((d) => ({ value: d.slug, label: d.name }))]}
           />
-          <Select
-            label="Difficulty"
-            value={difficulty}
-            onChange={setDifficulty}
-            className="md:col-span-3"
-            options={DIFFICULTIES}
-          />
-          <Select
-            label="Duration"
-            value={duration}
-            onChange={setDuration}
-            className="md:col-span-2"
-            options={DURATIONS}
-          />
+          {hasDifficulty && (
+            <Select
+              label="Difficulty"
+              value={difficulty}
+              onChange={setDifficulty}
+              className="md:col-span-3"
+              options={DIFFICULTIES}
+            />
+          )}
+          {hasDuration && (
+            <Select label="Duration" value={duration} onChange={setDuration} className="md:col-span-2" options={DURATIONS} />
+          )}
         </div>
       </div>
 
@@ -111,9 +115,7 @@ export function TrekCatalog({ treks }: { treks: Trek[] }) {
       </p>
 
       {filtered.length === 0 ? (
-        <p className="mt-10 text-charcoal/60">
-          No treks match these filters yet. Try widening your search.
-        </p>
+        <p className="mt-10 text-charcoal/60">No treks match these filters yet. Try widening your search.</p>
       ) : (
         <div className="mt-6 grid gap-6 md:gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((t) => (
@@ -139,12 +141,7 @@ function Select({
   className?: string;
 }) {
   return (
-    <label
-      className={clsx(
-        "flex flex-col gap-2 text-xs uppercase tracking-[0.08em] text-charcoal/70",
-        className
-      )}
-    >
+    <label className={clsx("flex flex-col gap-2 text-xs uppercase tracking-[0.08em] text-charcoal/70", className)}>
       {label}
       <select
         value={value}

@@ -1,6 +1,6 @@
 # Mountain High CMS: Phase 0 audit and plan
 
-Status: **Phase 1 built** (database client, sign-in, the three locks on /admin). Approved with the recommended answers to D1–D11; `ADMIN_EMAILS` is set to the Resend account address from D3.
+Status: **Phase 2 built** (content schema, seed, every public page reading from the database), waiting for your comparison with production. Phase 1 (database client, sign-in, the three locks on /admin) is live. Approved with the recommended answers to D1–D11; `ADMIN_EMAILS` is set to the Resend account address from D3.
 
 Changes from this plan made during Phase 1:
 - **Driver:** `drizzle-orm/neon-http` instead of the WebSocket Pool. Better Auth's Drizzle adapter runs without transactions on Postgres, and the writes that must be atomic (reordering, the seed) use `db.batch([...])`, which Neon runs as one transaction. HTTP keeps nothing open between requests.
@@ -8,6 +8,21 @@ Changes from this plan made during Phase 1:
 - **The `(site)` route-group move** happened in Phase 1, because the admin root layout needs it.
 - **Neon's variables carry a `NEON_` prefix** (`NEON_DATABASE_URL`, `NEON_DATABASE_URL_UNPOOLED`), because Supabase's connection already owns the plain `POSTGRES_*` names. They can drop the prefix once Supabase is removed in Phase 5.
 - **Resend** is registered for `mountainhigh.in`, which looks expired (its DNS points to dns-expired.com). Emails come from `onboarding@resend.dev` until the domain is renewed and verified.
+
+Changes from this plan made during Phase 2:
+- **Rich text renderer:** `lib/rich-text/render.tsx` instead of `@tiptap/static-renderer`. It walks JSON that has already passed the Zod allowlist in `lib/rich-text/schema.ts` and maps each node to a React element. Links pass `safeHref` (`/`, `http(s)`, `mailto:`, `tel:` only), and external links open in a new tab with `rel="noopener noreferrer nofollow"`. The public site ships no Tiptap code, and there's still no `dangerouslySetInnerHTML`.
+- **The seed only inserts what's missing.** Every content type, not only the pages, is matched by slug or key and left alone if it exists, so a re-run never overwrites your edits. `--force` overwrites.
+- **`trek_destinations.sort_order`** (migration `0002`) keeps the "also show on" treks in the order they had on each destination page.
+- **Previews move to Phase 4**, alongside the editor. Until then the public site shows published rows only.
+- **Guides are seeded as drafts**, because their details aren't verified. `/guides` shows its hero and the "Working with us" band until you publish one.
+- **Removed, per "hide empty fields, never show placeholder text":**
+  - `support@mountainhigh.in` and the "pending verification" notes
+  - the trek page's "Operational details coming soon" box, its "Coming soon" stats and its sidebar note
+  - the catalogue's "to be published" filter options. The difficulty and duration filters appear once a trek has those values.
+  - the guides placeholder cards, the privacy draft note and the about page's "added once verified" line
+  - the contact page's map placeholder. It shows the map when you set a map URL, otherwise the page photo.
+  - The booking form's backend note stays until Phase 5.
+- **Images:** everything is in Blob now, and `remotePatterns` allows only the Blob store. The destinations hero photo is broken upstream (D5), so that hero is plain navy until you choose a photo.
 
 ---
 
@@ -226,7 +241,7 @@ The home page has no final CTA band of its own. The site-wide one is in the foot
 | Database | Neon (Vercel Marketplace), Drizzle ORM 0.45, drizzle-kit 0.31 | Driver: `@neondatabase/serverless` 1.2 through `drizzle-orm/neon-http` (see the Phase 1 changes at the top). `getDb()` creates the client lazily, with no Proxy. |
 | Auth | Better Auth 1.7 (Drizzle adapter, same database) | Google OAuth plus the magic-link plugin. Email/password is disabled. Rate limiting is stored in the database. |
 | Images | Vercel Blob, public store | Uploaded from the browser to Blob, with a token from `/api/admin/upload`. |
-| Rich text | Tiptap 3 (`@tiptap/react` and `starter-kit`) | Stored as JSON. On the server, `@tiptap/static-renderer` maps an **allowlist** of node and mark types to React elements, and anything else is dropped. That gives the same guarantee as sanitised HTML with no `dangerouslySetInnerHTML`. |
+| Rich text | Tiptap 3 (`@tiptap/react` and `starter-kit`) in the admin | Stored as JSON and validated against an **allowlist** of node and mark types (`lib/rich-text/schema.ts`). On the server, `lib/rich-text/render.tsx` maps those nodes to React elements (it replaced `@tiptap/static-renderer` in Phase 2). That gives the same guarantee as sanitised HTML with no `dangerouslySetInnerHTML`. |
 | Email | Resend 6 | Sends magic links and enquiry notifications. |
 | Admin UI | shadcn/ui (Tailwind v4), sonner toasts, dnd-kit for reordering, react-hook-form with Zod | Lives under its own root layout and stylesheet (D7). |
 
@@ -409,11 +424,10 @@ Public routes move into the `(site)` route group, so their URLs don't change.
 ## 9. Seed and migration
 
 - **What it imports:** `scripts/seed.ts` reads `scripts/seed-data/` (today's content, copied out of `data/*.ts` and the page files word for word).
-- **Re-running is safe:**
-  - rows are upserted by slug or key
+- **Re-running is safe:** (run it with `npm run db:seed`)
+  - rows are matched by slug or key and only inserted when missing, so your edits survive
   - images are matched on `media.source_url`
-  - page JSON is only written when the row doesn't exist yet
-  - pass `--force` to overwrite pages
+  - pass `--force` to overwrite existing rows with the seed data
 - **Images:** it downloads each working image once, uploads it to Blob and creates a media row with today's alt text. The 3 broken images are skipped (D5).
 - **Text conversions:** trek overviews, privacy sections and journal bodies become Tiptap JSON. The word count is computed (D6).
 - **Afterwards:**
