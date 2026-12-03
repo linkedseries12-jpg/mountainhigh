@@ -35,7 +35,7 @@ const delay = (ms: number) => ({ "--rd": `${ms}ms` }) as CSSProperties;
 // Headline accent that morphs between words: the width glides, the old letters blur away, the new ones settle in.
 // With reduced motion (e.g. Windows "Animation effects" off) the words still change, but each new word
 // just fades in: no blur, tilt or travel (journeys.css, "Reduced motion").
-function MorphPhrase({ phrases, reduced }: { phrases: string[]; reduced: boolean }) {
+export function MorphPhrase({ phrases, reduced }: { phrases: string[]; reduced: boolean }) {
   const [i, setI] = useState(0);
   const [prev, setPrev] = useState(-1);
   const [widths, setWidths] = useState<number[]>([]);

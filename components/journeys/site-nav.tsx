@@ -8,12 +8,91 @@
 // flips colour mid-letter.
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { INTRO_SEEN_KEY } from "@/components/site/intro-gate";
 import { CircleArrow, Peak } from "./icons";
 import { springStep, useReducedMotion } from "./shared";
 
 export type NavLink = { href: string; label: string };
+
+export type SiteSide = "trek" | "yoga";
+/** The Trek | Yoga switch's labels (the intro's hold-button labels); either one empty hides it. */
+export type SiteSwitchLabels = { trek: string; yoga: string };
+
+const SIDE_HOME: Record<SiteSide, string> = { trek: "/", yoga: "/yoga" };
+
+/**
+ * A two-way pill that moves between the trekking site and the yoga studio.
+ * The knob slides to the chosen side first, then the page changes. Going to
+ * Trek marks the intro as seen, so "/" opens on the site, not the intro.
+ */
+function SiteSwitch({ current, labels }: { current: SiteSide; labels: SiteSwitchLabels }) {
+  const router = useRouter();
+  const reduced = useReducedMotion();
+  const [on, setOn] = useState<SiteSide>(current);
+
+  const go = (side: SiteSide) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    if (side === "trek") {
+      try {
+        sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+      } catch {
+        // Storage blocked: "/" shows the intro, and holding Trek still enters.
+      }
+    }
+    // The current side is a plain link to its home page.
+    if (side === current) return router.push(SIDE_HOME[side]);
+    setOn(side);
+    window.setTimeout(() => router.push(SIDE_HOME[side]), reduced ? 0 : 320);
+  };
+
+  return (
+    <div className="hj-sitesw" data-on={on} role="group" aria-label="Choose a site">
+      <span className="hj-sitesw-knob" aria-hidden="true" />
+      {(["trek", "yoga"] as const).map((side) => (
+        <a
+          key={side}
+          href={SIDE_HOME[side]}
+          data-sel={on === side ? "" : undefined}
+          aria-current={current === side ? "page" : undefined}
+          onClick={go(side)}
+        >
+          {labels[side]}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/** The call to action: a site link, or an external one (WhatsApp) opened in a new tab. */
+function CtaLink({
+  href,
+  external,
+  className,
+  onClick,
+  children,
+}: {
+  href: string;
+  external: boolean;
+  className: string;
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  if (external) {
+    return (
+      <a className={className} href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link className={className} href={href} onClick={onClick}>
+      {children}
+    </Link>
+  );
+}
 
 // Every page opens with a dark full-width section. Next keeps visited routes
 // mounted but hidden, so skip anything that is not rendered.
@@ -26,8 +105,34 @@ function openingSection(): HTMLElement | null {
   return null;
 }
 
-/** Labels come from the site settings; a link with an empty label isn't passed in. */
-export function SiteNav({ brand, links: LINKS, cta }: { brand: string; links: NavLink[]; cta: string }) {
+/**
+ * Labels come from the site settings; a link with an empty label isn't passed in.
+ * The yoga page reuses this nav with its own home link, mark and an external
+ * (WhatsApp) call to action; the trekking site uses the defaults.
+ */
+export function SiteNav({
+  brand,
+  links: LINKS,
+  cta,
+  homeHref = "/",
+  mark,
+  ctaHref = "/booking",
+  ctaExternal = false,
+  side = "trek",
+  switchLabels,
+}: {
+  brand: string;
+  links: NavLink[];
+  cta: string;
+  homeHref?: string;
+  mark?: ReactNode;
+  ctaHref?: string;
+  ctaExternal?: boolean;
+  /** Which site this nav belongs to, for the Trek | Yoga switch. */
+  side?: SiteSide;
+  switchLabels?: SiteSwitchLabels;
+}) {
+  const showSwitch = !!(switchLabels?.trek && switchLabels.yoga);
   const pathname = usePathname();
   const reduced = useReducedMotion();
   const row = useRef<HTMLDivElement | null>(null);
@@ -113,10 +218,8 @@ export function SiteNav({ brand, links: LINKS, cta }: { brand: string; links: Na
   return (
     <div className="hj hj-navwrap">
       <nav className="hj-nav" data-compact={compact ? "" : undefined} aria-label="Primary">
-        <Link className="hj-brand" href="/" onClick={() => setOpen(false)}>
-          <i>
-            <Peak />
-          </i>
+        <Link className="hj-brand" href={homeHref} onClick={() => setOpen(false)}>
+          <i>{mark ?? <Peak />}</i>
           {brand}
         </Link>
 
@@ -144,12 +247,15 @@ export function SiteNav({ brand, links: LINKS, cta }: { brand: string; links: Na
           </div>
         </div>
 
-        {cta && (
-          <Link className="hj-login" href="/booking">
-            <CircleArrow />
-            {cta}
-          </Link>
-        )}
+        <div className="hj-nav-end">
+          {showSwitch && switchLabels && <SiteSwitch current={side} labels={switchLabels} />}
+          {cta && (
+            <CtaLink className="hj-login" href={ctaHref} external={ctaExternal}>
+              <CircleArrow />
+              {cta}
+            </CtaLink>
+          )}
+        </div>
 
         <button
           className="hj-menu"
@@ -174,9 +280,9 @@ export function SiteNav({ brand, links: LINKS, cta }: { brand: string; links: Na
             </Link>
           ))}
           {cta && (
-            <Link className="hj-drop-cta" href="/booking" onClick={() => setOpen(false)}>
+            <CtaLink className="hj-drop-cta" href={ctaHref} external={ctaExternal} onClick={() => setOpen(false)}>
               {cta}
-            </Link>
+            </CtaLink>
           )}
         </div>
       </nav>

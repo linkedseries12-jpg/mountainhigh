@@ -82,6 +82,10 @@ function subscribe(onChange: () => void) {
 /** How long "Welcome" stays on the filled button before the screen lifts. */
 const WELCOME_MS = 450;
 
+/** Both buttons show a short "hold me" fill every 3 seconds; Trek follows Yoga by a beat. */
+const HINT_EVERY_MS = 3000;
+const HINT_RIPPLE_MS = 180;
+
 /** A print-white pill on the paper, filling with the sheet's amber; the two share the row. */
 const HOLD_BUTTON =
   "h-14 min-w-0 flex-1 max-w-56 [--hold-radius:999px] bg-[#fbfaf6] text-charcoal shadow-[0_0_0_1px_rgba(15,20,28,0.08),0_12px_30px_-12px_rgba(40,30,20,0.5)] focus-visible:ring-ember focus-visible:ring-offset-[#f6f1e8] md:h-16";
@@ -192,6 +196,7 @@ export function HomeIntro({ content, buttons }: Props) {
                 holdingLabel={buttons.holding || undefined}
                 completeLabel={buttons.done || undefined}
                 onHoldComplete={onYogaComplete}
+                hintEvery={HINT_EVERY_MS}
                 className={HOLD_BUTTON}
                 fillClassName={HOLD_FILL}
                 labelClassName={HOLD_LABEL}
@@ -203,6 +208,8 @@ export function HomeIntro({ content, buttons }: Props) {
               holdingLabel={buttons.holding || undefined}
               completeLabel={buttons.done || undefined}
               onHoldComplete={onTrekComplete}
+              hintEvery={HINT_EVERY_MS}
+              hintDelay={buttons.yoga ? HINT_RIPPLE_MS : 0}
               className={HOLD_BUTTON}
               fillClassName={HOLD_FILL}
               labelClassName={HOLD_LABEL}

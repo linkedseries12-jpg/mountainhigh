@@ -200,8 +200,158 @@ export const introPageSchema = z.object({
   }),
 });
 
+// ------------------------------------------------------------------ yoga
+
+export const yogaIcons = ["body", "mind", "spirit", "align", "breath", "presence", "guide"] as const;
+
+const yogaPoint = z.object({ icon: z.enum(yogaIcons).default("body"), title: text(80), text: text(400) });
+
+/** One of the three pillars behind the studio's name. */
+const yogaChapter = z.object({
+  /** "01", "02", "03". */
+  number: text(4),
+  label: text(80),
+  title: text(120),
+  /** Blank lines separate paragraphs. */
+  body: longText(1600),
+  /** A photo beside the story; without one the highlight shows on its own card. */
+  imageId: mediaRef,
+  highlight: group({ value: text(40), label: text(160) }),
+});
+
+const yogaPlan = z.object({
+  name: text(80),
+  price: text(30),
+  unit: text(40),
+  text: text(400),
+  /** Shown above the features, e.g. "Our therapeutic sessions may include:". */
+  featuresLead: text(120),
+  features: list(text(200), 10),
+  timingLabel: text(40),
+  timing: text(60),
+  /** A highlighted offer inside the card. */
+  offer: group({ label: text(60), price: text(30), unit: text(40), text: text(200) }),
+  closing: text(400),
+  /** Small print, e.g. that therapeutic yoga does not replace medical care. */
+  note: text(400),
+  button: text(40),
+  /** Draws the card in the dark, highlighted style. */
+  featured: z.boolean().default(false),
+});
+
+/**
+ * The yoga page (/yoga) for Surya Narayan Yoga Studio, in the trekking site's
+ * layout. Its buttons open WhatsApp at `contact.whatsapp`.
+ */
+export const yogaPageSchema = z.object({
+  brand: group({ name: text(80), short: text(40), tagline: text(120) }),
+  nav: group({
+    philosophy: text(30),
+    story: text(30),
+    programs: text(30),
+    pricing: text(30),
+    contact: text(30),
+    cta: text(30),
+  }),
+  hero: group({
+    imageId: mediaRef,
+    heading: text(80),
+    /** The serif line under the heading; with several, it morphs from one to the next. */
+    phrases: list(z.string().trim().min(1).max(60), 6),
+    subheading: text(200),
+    primaryButton: text(40),
+    secondaryButton: text(40),
+  }),
+  welcome: section({ pill: text(40), text: text(800), more: text(600) }),
+  /** The trekking home page's bento, for the ways to practise. */
+  practice: section({
+    /** A switch flips the dark card between two offers. */
+    firstLabel: text(30),
+    firstText: text(300),
+    firstEmphasis: text(120),
+    firstButton: text(40),
+    secondLabel: text(30),
+    secondText: text(300),
+    secondEmphasis: text(120),
+    secondButton: text(40),
+    imageId: mediaRef,
+    detailsHeading: text(40),
+    details: list(z.object({ label: text(40), value: text(120) }), 6),
+    offerValue: text(20),
+    offerHeading: text(80),
+    offerText: text(300),
+  }),
+  /** Rolling counters; the value is free text, so "7:00 AM" works. */
+  stats: section({ items: list(z.object({ value: text(20), label: text(80) }), 6) }),
+  philosophy: section({
+    pill: text(40),
+    heading: text(120),
+    accent: text(120),
+    body: longText(2000),
+    pillarsLead: text(200),
+    pillars: list(yogaPoint, 3),
+  }),
+  story: section({
+    pill: text(60),
+    heading: text(120),
+    accent: text(120),
+    lede: longText(800),
+    chapters: list(yogaChapter, 3),
+    beliefLabel: text(40),
+    belief: text(300),
+  }),
+  programs: section({
+    pill: text(40),
+    heading: text(120),
+    accent: text(120),
+    lede: text(400),
+    items: list(z.object({ imageId: mediaRef, title: text(60), text: text(500) }), 6),
+  }),
+  pricing: section({
+    pill: text(40),
+    heading: text(120),
+    accent: text(120),
+    lede: text(400),
+    plans: list(yogaPlan, 4),
+  }),
+  approach: section({
+    pill: text(40),
+    heading: text(120),
+    accent: text(120),
+    imageId: mediaRef,
+    body: longText(1000),
+    pointsLead: text(120),
+    points: list(yogaPoint, 6),
+    closing: text(400),
+  }),
+  why: section({ pill: text(40), heading: text(120), accent: text(120), items: list(text(160), 12) }),
+  begin: section({
+    imageId: mediaRef,
+    heading: text(120),
+    accent: text(120),
+    body: longText(1000),
+    primaryButton: text(40),
+    secondaryButton: text(40),
+  }),
+  contact: group({
+    heading: text(120),
+    accent: text(120),
+    address: text(200),
+    /** International format, e.g. "+91 93822 84713". The WhatsApp links are built from its digits. */
+    whatsapp: text(30),
+    /** Without the @. */
+    instagram: text(60),
+    registrationHeading: text(60),
+    registration: list(text(200), 6),
+    paymentHeading: text(60),
+    payment: list(text(200), 6),
+    finalMessage: text(300),
+  }),
+});
+
 export const pageSchemas = {
   intro: introPageSchema,
+  yoga: yogaPageSchema,
   home: homePageSchema,
   about: aboutPageSchema,
   guides: guidesPageSchema,

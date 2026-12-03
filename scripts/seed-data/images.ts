@@ -50,6 +50,17 @@ export const seedImages: SeedImage[] = [
   unsplash("1558106340-87553f4cff67", "A woman holding a yoga pose on a riverbank below snow peaks"),
   unsplash("1558106340-d240f13abcef", "A yoga stretch on a rocky ridge above snow-covered mountains"),
   unsplash("1641745143988-6148c50ff668", "A person sitting cross-legged on a rock, facing a mountain valley"),
+  // Yoga page, Surya Narayan Yoga Studio (free Unsplash licence, found with
+  // unsplash.com search filtered to free photos).
+  unsplash("1758274535230-3641d0632878", "A group practising yoga on a lawn as morning sun streams through the trees"),
+  unsplash("1767611117396-b4941fbfeb30", "A woman seated cross-legged on a mat, palms joined at her chest"),
+  unsplash("1734873475908-d7f4a20f56d7", "A man reaching up and back in a sun salutation on a garden lawn"),
+  unsplash("1725083505564-4b47c37c6ded", "A woman in a low lunge on a riverside rock, with temples on the far bank"),
+  unsplash("1740152446751-4a91554e95bd", "A man meditating cross-legged on the steps before a carved wooden door"),
+  unsplash("1765872978468-b4c7b28e5622", "A teacher guiding a student into a side-angle pose in a bright studio"),
+  unsplash("1665950865910-733277270459", "A man with joined hands raised overhead, facing distant hills at dawn"),
+  unsplash("1702282561384-dd063e9b0be0", "A silhouette reaching up towards the low sun"),
+  unsplash("1608405059861-b21a68ae76a2", "A group raising their arms in a sun salutation at an outdoor class"),
 ];
 
 /** The registry entry for any image URL the old data files used (query string ignored). */

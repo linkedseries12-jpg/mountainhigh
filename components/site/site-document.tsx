@@ -6,7 +6,7 @@ import { SiteNav } from "@/components/journeys/site-nav";
 import { SiteFoot } from "@/components/journeys/site-foot";
 import { RevealScript } from "@/components/ui/reveal-script";
 import { IntroGateScript } from "@/components/site/intro-gate";
-import { getSiteSettings, listDestinations } from "@/lib/content/queries";
+import { getPage, getSiteSettings, listDestinations } from "@/lib/content/queries";
 
 // The public site's <html> shell, shared by app/(site)/layout.tsx and
 // app/global-not-found.tsx. The admin has its own root layout (app/admin),
@@ -29,8 +29,10 @@ const playfair = Playfair_Display({
 });
 
 export async function SiteDocument({ children }: { children: ReactNode }) {
-  const [settings, destinations] = await Promise.all([getSiteSettings(), listDestinations()]);
+  const [settings, destinations, intro] = await Promise.all([getSiteSettings(), listDestinations(), getPage("intro")]);
   const { nav, brand } = settings;
+  // The Trek | Yoga switch reuses the intro's hold-button labels.
+  const switchLabels = { trek: intro.data.buttons.trek, yoga: intro.data.buttons.yoga };
   const links = [
     { href: "/about", label: nav.about },
     { href: "/destinations", label: nav.destinations },
@@ -52,7 +54,7 @@ export async function SiteDocument({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <SiteNav brand={brand.name} links={links} cta={nav.cta} />
+        <SiteNav brand={brand.name} links={links} cta={nav.cta} side="trek" switchLabels={switchLabels} />
         <main id="main" className="flex-1">
           {children}
         </main>

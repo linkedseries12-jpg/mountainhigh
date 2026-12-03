@@ -4,6 +4,7 @@
 import { motion, useReducedMotion, type HTMLMotionProps } from "motion/react";
 import {
   forwardRef,
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -48,7 +49,19 @@ export interface HoldActionButtonProps extends Omit<
   /** Colours the fill and its wavy edge: set both, e.g. "bg-ember text-ember". */
   fillClassName?: string;
   labelClassName?: string;
+  /**
+   * Every this many ms the button shows how it works: a short press and the
+   * fill rising part way, then draining. Paused while held or hidden.
+   */
+  hintEvery?: number;
+  /** Delays this button's hints, so a row of buttons can ripple. */
+  hintDelay?: number;
 }
+
+type HintPhase = "idle" | "fill" | "drain";
+/** How long the fill rises, then drains, during a hint. */
+const HINT_FILL_MS = 750;
+const HINT_DRAIN_MS = 550;
 
 export const HoldActionButton = forwardRef<
   HTMLButtonElement,
@@ -63,6 +76,8 @@ export const HoldActionButton = forwardRef<
     onHoldComplete,
     fillClassName,
     labelClassName,
+    hintEvery,
+    hintDelay = 0,
     className,
     disabled,
     ...rest
@@ -77,9 +92,34 @@ export const HoldActionButton = forwardRef<
   const completedRef = useRef(false);
   const [holding, setHolding] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [hint, setHint] = useState<HintPhase>("idle");
+
+  // The hint loop. It stops while the button is held, done or disabled, and
+  // skips a beat while the tab is in the background.
+  useEffect(() => {
+    if (!hintEvery || disabled || holding || completed) return;
+    const timers: number[] = [];
+    const run = () => {
+      if (document.hidden) return;
+      setHint("fill");
+      timers.push(window.setTimeout(() => setHint("drain"), HINT_FILL_MS));
+      timers.push(window.setTimeout(() => setHint("idle"), HINT_FILL_MS + HINT_DRAIN_MS));
+    };
+    let every = 0;
+    const first = window.setTimeout(() => {
+      run();
+      every = window.setInterval(run, hintEvery);
+    }, hintEvery + hintDelay);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(every);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [hintEvery, hintDelay, disabled, holding, completed]);
 
   const startHold = () => {
     if (disabled || holding) return;
+    setHint("idle");
     completedRef.current = false;
     setCompleted(false);
     setHolding(true);
@@ -154,6 +194,12 @@ export const HoldActionButton = forwardRef<
     type === "horizontal" ? "translateX(0%)" : "translateY(0%)";
   const idleTransform =
     type === "horizontal" ? "translateX(-100%)" : "translateY(115%)";
+  // A hint fills a little under half the button.
+  const hintTransform =
+    type === "horizontal" ? "translateX(-58%)" : "translateY(62%)";
+  const hinting = !active && hint === "fill";
+  const draining = !active && hint === "drain";
+  const waving = active || hinting;
 
   return (
     <motion.button
@@ -170,6 +216,7 @@ export const HoldActionButton = forwardRef<
       onKeyUp={handleKeyUp}
       onContextMenu={(event) => event.preventDefault()}
       whileTap={reduce || disabled ? undefined : { scale: 0.98 }}
+      animate={reduce ? undefined : { scale: hinting ? 0.965 : 1 }}
       transition={SPRING_PRESS}
       className={cn(
         "relative inline-grid h-16 min-w-72 touch-none place-items-center overflow-hidden rounded-[var(--hold-radius)] bg-primary px-8 text-primary-foreground",
@@ -195,16 +242,25 @@ export const HoldActionButton = forwardRef<
           initial={false}
           animate={
             reduce
-              ? { opacity: active ? 1 : 0, transform: "none" }
+              ? // Reduced motion: the hint is a soft glow of the fill, no movement.
+                { opacity: active ? 1 : hinting ? 0.4 : 0, transform: "none" }
               : {
                   opacity: 1,
-                  transform: active ? activeTransform : idleTransform,
+                  transform: active
+                    ? activeTransform
+                    : hinting
+                      ? hintTransform
+                      : idleTransform,
                 }
           }
           transition={
             active
               ? { duration: holdDuration / 1000, ease: "linear" }
-              : { duration: reduce ? 0.15 : 0.24, ease: EASE_OUT }
+              : hinting
+                ? { duration: HINT_FILL_MS / 1000, ease: EASE_OUT }
+                : draining
+                  ? { duration: HINT_DRAIN_MS / 1000, ease: EASE_OUT }
+                  : { duration: reduce ? 0.15 : 0.24, ease: EASE_OUT }
           }
           onAnimationComplete={handleFillComplete}
           className={cn(
@@ -220,12 +276,12 @@ export const HoldActionButton = forwardRef<
                 preserveAspectRatio="none"
                 aria-hidden="true"
                 animate={{
-                  transform: active ? "translateY(-50%)" : "translateY(0%)",
+                  transform: waving ? "translateY(-50%)" : "translateY(0%)",
                 }}
                 transition={{
                   duration: 1.1,
                   ease: "linear",
-                  repeat: active ? Number.POSITIVE_INFINITY : 0,
+                  repeat: waving ? Number.POSITIVE_INFINITY : 0,
                 }}
                 className="absolute -right-5 top-0 h-[200%] w-6"
               >
@@ -240,12 +296,12 @@ export const HoldActionButton = forwardRef<
                 preserveAspectRatio="none"
                 aria-hidden="true"
                 animate={{
-                  transform: active ? "translateX(-50%)" : "translateX(0%)",
+                  transform: waving ? "translateX(-50%)" : "translateX(0%)",
                 }}
                 transition={{
                   duration: 1.1,
                   ease: "linear",
-                  repeat: active ? Number.POSITIVE_INFINITY : 0,
+                  repeat: waving ? Number.POSITIVE_INFINITY : 0,
                 }}
                 className="absolute -top-5 left-0 h-6 w-[200%]"
               >
