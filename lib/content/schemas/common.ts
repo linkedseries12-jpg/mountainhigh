@@ -8,7 +8,7 @@ import { z } from "zod";
 export const text = (max = 300) => z.string().trim().max(max).default("");
 
 /** A longer block of plain text. Blank lines separate paragraphs. */
-export const longText = (max = 6000) => text(max);
+export const longText = (max = 6000) => text(max).meta({ widget: "paragraphs" });
 
 /** An image from the media library, by id. */
 export const mediaRef = z.uuid().nullable().default(null);

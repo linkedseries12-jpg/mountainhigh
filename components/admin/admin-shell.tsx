@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import type { Owner } from "@/lib/auth/require-owner";
 import { Button } from "@/components/admin/ui/button";
+import { AdminNav } from "./admin-nav";
 import { SignOutButton } from "./sign-out-button";
 
 export function AdminShell({ owner, children }: { owner: Owner; children: React.ReactNode }) {
@@ -21,6 +22,7 @@ export function AdminShell({ owner, children }: { owner: Owner; children: React.
           </Button>
           <SignOutButton />
         </div>
+        <AdminNav />
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
     </div>
@@ -30,7 +32,7 @@ export function AdminShell({ owner, children }: { owner: Owner; children: React.
 export function AdminShellFallback() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="h-14 border-b" />
+      <header className="h-[6.25rem] border-b" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8" aria-busy="true" />
     </div>
   );

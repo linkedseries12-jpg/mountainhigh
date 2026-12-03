@@ -61,7 +61,9 @@
   -webkit-mask-image: radial-gradient(ellipse 70% 75% at 50% 0%, #000 0%, transparent 72%);
   mask-image: radial-gradient(ellipse 70% 75% at 50% 0%, #000 0%, transparent 72%);
 }
-.yg-hero-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
+/* `.yg` lifts these above the template rules they tie with (.hj-rise, .hj-sec, .hj-statc):
+   production bundles journeys.css after this file, so a tie would go to the template. */
+.yg .yg-hero-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
 /* The two buttons in a pair share one size, so they line up top, bottom and centre. */
 .yg .yg-hero-acts .hj-cta,
 .yg .yg-hero-acts .yg-ghost {
@@ -71,7 +73,7 @@
   justify-content: center;
   font-size: 16px;
 }
-.yg .hj-cta { color: var(--ink); }
+.yg .hj .hj-cta { color: var(--ink); }
 .yg .hj-cta-dot { background: var(--gold); }
 .yg-ghost {
   display: inline-flex;
@@ -94,7 +96,7 @@
 
 /* ---------- Section frame ---------- */
 .yg .hj-sec { scroll-margin-top: 90px; }
-.yg-programs-sec { padding-top: 120px; }
+.yg .yg-programs-sec { padding-top: 120px; }
 .yg-body { margin: 22px auto 0; max-width: 680px; display: grid; gap: 14px; }
 .yg-body p { margin: 0; font-size: clamp(15px, 1.2vw, 17px); line-height: 1.6; color: var(--mute); }
 .yg-lead {
@@ -145,8 +147,8 @@
 .yg .hj .hj-mfy[aria-expanded="true"] { background: rgba(41, 41, 41, 0.62); }
 .yg-offer-tile { position: relative; overflow: hidden; }
 .yg-offer-tile .hj-big { color: var(--gold); font-size: clamp(46px, 4.4vw, 60px); }
-.yg-offer-tile h3 { position: relative; font-size: 14px; font-weight: 600; }
-.yg-offer-tile > p { position: relative; max-width: 78%; font-size: 14px; color: var(--mute); }
+.yg .yg-offer-tile h3 { position: relative; font-size: 14px; font-weight: 600; }
+.yg .yg-offer-tile > p { position: relative; max-width: 78%; font-size: 14px; color: var(--mute); }
 /* A low sun with rays, rising from the tile's bottom edge. */
 .yg-offer-sun {
   position: absolute;
@@ -522,7 +524,7 @@
   .yg-approach-photo { aspect-ratio: 4 / 3; }
 }
 @media (max-width: 860px) {
-  .yg-programs-sec { padding-top: 90px; }
+  .yg .yg-programs-sec { padding-top: 90px; }
   .yg .hj-pillars.yg-three { grid-template-columns: 1fr; }
   .yg-story { margin: 100px 10px 0; padding: 80px 20px 72px; border-radius: 30px; }
   .yg-chapters { margin-top: 64px; }
@@ -545,7 +547,7 @@
   .yg-why { grid-template-columns: 1fr; }
   .yg-why li { min-height: 0; flex-direction: row; align-items: center; gap: 14px; }
   .yg-contact-cols { grid-template-columns: 1fr; }
-  .yg-hero-acts { flex-direction: column; }
+  .yg .yg-hero-acts { flex-direction: column; }
   /* Stacked, both buttons take the full content width, like the trekking hero's. */
   .yg .yg-hero-acts .hj-cta,
   .yg .yg-hero-acts .yg-ghost { width: min(340px, calc(100vw - 48px)); }

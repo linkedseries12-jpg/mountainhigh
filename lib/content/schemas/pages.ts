@@ -26,7 +26,12 @@ export const homePageSchema = z.object({
     heading: text(120),
     accent: text(120),
     /** Treks shown in the carousel, in this order. */
-    trekIds: list(z.uuid(), 12),
+    trekIds: list(z.uuid(), 12).meta({
+      widget: "select",
+      source: "treks",
+      title: "Treks in the carousel",
+      description: "Shown in this order. Only published treks appear on the site.",
+    }),
     allTreksLabel: text(40),
   }),
   about: section({

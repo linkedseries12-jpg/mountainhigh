@@ -1,6 +1,6 @@
 # Mountain High CMS: Phase 0 audit and plan
 
-Status: **Phase 2 built** (content schema, seed, every public page reading from the database), waiting for your comparison with production. Phase 1 (database client, sign-in, the three locks on /admin) is live. Approved with the recommended answers to D1–D11; `ADMIN_EMAILS` is set to the Resend account address from D3.
+Status: **Phase 3 built** (admin forms for settings, the 11 pages, treks, destinations, guides and journal categories, with reordering and the Trash). Phase 2 is live. Phase 1 (database client, sign-in, the three locks on /admin) is live. Approved with the recommended answers to D1–D11; `ADMIN_EMAILS` is set to the Resend account address from D3.
 
 Changes from this plan made during Phase 1:
 - **Driver:** `drizzle-orm/neon-http` instead of the WebSocket Pool. Better Auth's Drizzle adapter runs without transactions on Postgres, and the writes that must be atomic (reordering, the seed) use `db.batch([...])`, which Neon runs as one transaction. HTTP keeps nothing open between requests.
@@ -23,6 +23,14 @@ Changes from this plan made during Phase 2:
   - the contact page's map placeholder. It shows the map when you set a map URL, otherwise the page photo.
   - The booking form's backend note stays until Phase 5.
 - **Images:** everything is in Blob now, and `remotePatterns` allows only the Blob store. The destinations hero photo is broken upstream (D5), so that hero is plain navy until you choose a photo.
+
+Changes from this plan made during Phase 3:
+- **Forms are drawn from the Zod schemas** (`lib/admin/form/spec.ts` → `components/admin/form/schema-form.tsx`) instead of being hand-written with react-hook-form. The schema that checks a save also lays out its form, so a field added to a schema appears in the admin with no extra work. Labels come from field names or `.meta({ title, description })`.
+- **Images are picked from the library** (the photos the seed imported). Uploading, alt-text editing and the drag-and-drop image field stay in Phase 4 with the media library.
+- **Formatted text** (trek overviews, privacy sections) can be edited as plain paragraphs when it has no formatting; text with bold, links or lists shows read-only and is saved back unchanged until the Tiptap editor lands in Phase 4.
+- **Journal categories** are deleted directly (no Trash); their posts keep existing, without a category.
+- **A trashed trek stays in the home carousel's list.** The site skips it while it's in the Trash, and it reappears in place if restored.
+- **Trash** is emptied of items older than 30 days whenever something is moved to the Trash or the Trash page opens.
 
 ---
 

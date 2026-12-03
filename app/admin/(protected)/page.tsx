@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ExternalLink } from "lucide-react";
 import { ownerOrLogin } from "@/lib/auth/require-owner";
@@ -7,6 +8,15 @@ import { Button } from "@/components/admin/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/admin/ui/card";
 
 export const metadata: Metadata = { title: "Dashboard" };
+
+const shortcuts = [
+  { href: "/admin/pages", title: "Pages", text: "Words and photos on the home, about, contact and other pages." },
+  { href: "/admin/treks", title: "Treks", text: "Add, edit, publish and reorder treks." },
+  { href: "/admin/destinations", title: "Destinations", text: "The regions you trek in." },
+  { href: "/admin/guides", title: "Guides", text: "The people who walk with your guests." },
+  { href: "/admin/settings", title: "Settings", text: "Contact details, menu, footer and search defaults." },
+  { href: "/admin/trash", title: "Trash", text: "Restore anything deleted in the last 30 days." },
+];
 
 export default function DashboardPage() {
   return (
@@ -28,6 +38,22 @@ async function Dashboard() {
         </h1>
         <p className="text-muted-foreground">Signed in as {owner.email}</p>
       </div>
+
+      <nav aria-label="Edit your site">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {shortcuts.map((s) => (
+            <li key={s.href}>
+              <Link
+                href={s.href}
+                className="grid h-full gap-1 rounded-xl border bg-card p-4 outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <span className="font-medium">{s.title}</span>
+                <span className="text-sm text-muted-foreground">{s.text}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
