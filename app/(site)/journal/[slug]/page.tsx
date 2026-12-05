@@ -7,9 +7,9 @@ import { Container, Section, SectionTitle } from "@/components/ui/primitives";
 import { JournalCard, toJournalCard } from "@/components/sections/journal-strip";
 import { formatDate, isoDay } from "@/lib/content/format";
 import { SITE_URL, itemMetadata } from "@/lib/content/metadata";
-import { getPage, getPost, getSiteSettings, listPosts, listRelatedPosts } from "@/lib/content/queries";
+import { getMediaItems, getPage, getPost, getSiteSettings, listPosts, listRelatedPosts } from "@/lib/content/queries";
 import { editorialClasses, RichTextView } from "@/lib/rich-text/render";
-import { readingMinutes } from "@/lib/rich-text/text";
+import { readingMinutes, richTextImageIds } from "@/lib/rich-text/text";
 
 // A build needs at least one path; with no posts published the placeholder
 // slug simply renders the 404 page.
@@ -53,7 +53,11 @@ async function JournalPostContent({ params }: Pick<PageProps<"/journal/[slug]">,
   const [post, { data: page }, { nav }] = await Promise.all([getPost(slug), getPage("journal"), getSiteSettings()]);
   if (!post) notFound();
 
-  const related = post.category ? (await listRelatedPosts(post.category.id, post.slug)).map(toJournalCard) : [];
+  const [relatedPosts, photos] = await Promise.all([
+    post.category ? listRelatedPosts(post.category.id, post.slug) : [],
+    getMediaItems(richTextImageIds(post.body)),
+  ]);
+  const related = relatedPosts.map(toJournalCard);
   const d = page.detail;
   const shareUrl = `${SITE_URL}/journal/${post.slug}`;
   const category = post.category?.name;
@@ -88,7 +92,7 @@ async function JournalPostContent({ params }: Pick<PageProps<"/journal/[slug]">,
               </p>
             )}
             <div className="mt-10 prose-editorial">
-              <RichTextView doc={post.body} classes={editorialClasses} />
+              <RichTextView doc={post.body} classes={editorialClasses} media={photos} />
             </div>
 
             {d.shareLabel && (

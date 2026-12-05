@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { richTextSchema } from "@/lib/rich-text/schema";
+import { articleSchema, richTextSchema } from "@/lib/rich-text/schema";
 
 // Admin forms are drawn from the same Zod schemas that check the data on save.
 // buildSpec() walks a schema once, on the server, and turns it into a plain
@@ -23,7 +23,10 @@ export type FieldSpec =
   | { kind: "boolean" }
   | { kind: "enum"; options: Option[]; nullable: boolean }
   | { kind: "image" }
-  | { kind: "richtext" }
+  /** `images`: the text may hold photos from the library (journal posts). */
+  | { kind: "richtext"; images: boolean }
+  /** A date and time, stored as an ISO string ("" when not set). */
+  | { kind: "datetime" }
   /** Picks from a list the page supplies (destinations, treks...). */
   | { kind: "select"; source: string; multiple: boolean; max?: number }
   | { kind: "months" }
@@ -126,7 +129,9 @@ function walk(schema: AnySchema, key: string): { spec: FieldSpec; meta: Meta } |
   const { s, nullable, meta } = unwrap(schema);
   const d = def(s);
 
-  if (s === richTextSchema || meta.widget === "richtext") return { spec: { kind: "richtext" }, meta };
+  if (s === articleSchema) return { spec: { kind: "richtext", images: true }, meta };
+  if (s === richTextSchema || meta.widget === "richtext") return { spec: { kind: "richtext", images: false }, meta };
+  if (meta.widget === "datetime") return { spec: { kind: "datetime" }, meta };
   if (meta.widget === "image" || (d.type === "string" && d.format === "uuid" && IMAGE_KEY.test(key))) {
     return { spec: { kind: "image" }, meta };
   }
@@ -222,6 +227,18 @@ export function imageRefs(
     case "image":
       if (typeof value === "string" && value) out.push({ path: path.join("."), id: value });
       break;
+    case "richtext": {
+      // Photos inside the text; any problem shows on the text field itself.
+      const blocks = (value as { content?: unknown }).content;
+      if (spec.images && Array.isArray(blocks)) {
+        for (const b of blocks as { type?: unknown; attrs?: { mediaId?: unknown } }[]) {
+          if (b?.type === "image" && typeof b.attrs?.mediaId === "string") {
+            out.push({ path: path.join("."), id: b.attrs.mediaId });
+          }
+        }
+      }
+      break;
+    }
     case "group":
       for (const f of spec.fields) imageRefs(f.spec, (value as Record<string, unknown>)[f.key], [...path, f.key], out);
       break;

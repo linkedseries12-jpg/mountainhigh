@@ -1,6 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
@@ -31,6 +41,8 @@ type Ctx = {
   errors: Record<string, string>;
   options: Record<string, Option[]>;
   media: MediaOption[];
+  /** Adds a fresh upload, or changes an image (its description), for every field in the form. */
+  putMedia: (item: MediaOption) => void;
 };
 
 const FormCtx = createContext<Ctx | null>(null);
@@ -44,6 +56,12 @@ function useForm() {
 /** The media library, for the image picker. */
 export function useFormMedia() {
   return useForm().media;
+}
+
+/** The media library plus a way to add uploads and save descriptions into it. */
+export function useFormMediaLibrary() {
+  const { media, putMedia } = useForm();
+  return { media, putMedia };
 }
 
 function getIn(obj: unknown, path: Path): unknown {
@@ -68,6 +86,7 @@ const fieldId = (path: Path) => `f-${pathKey(path).replace(/[^\w-]/g, "-")}`;
 function emptyValue(spec: FieldSpec): unknown {
   switch (spec.kind) {
     case "text":
+    case "datetime":
       return "";
     case "number":
     case "image":
@@ -106,6 +125,10 @@ type Props = {
 export function SchemaForm({ spec, initial, action, options = {}, media, isNew = false, submitLabel }: Props) {
   const router = useRouter();
   const [value, setValue] = useState<Value>(initial);
+  const [library, setLibrary] = useState(media);
+  const putMedia = useCallback((item: MediaOption) => {
+    setLibrary((prev) => (prev.some((m) => m.id === item.id) ? prev.map((m) => (m.id === item.id ? item : m)) : [item, ...prev]));
+  }, []);
   const [baseline, setBaseline] = useState(() => JSON.stringify(initial));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
@@ -126,8 +149,8 @@ export function SchemaForm({ spec, initial, action, options = {}, media, isNew =
   }, []);
 
   const ctx = useMemo<Ctx>(
-    () => ({ get: (path) => getIn(value, path), set, errors, options, media }),
-    [value, set, errors, options, media]
+    () => ({ get: (path) => getIn(value, path), set, errors, options, media: library, putMedia }),
+    [value, set, errors, options, library, putMedia]
   );
 
   const save = () => {
@@ -496,7 +519,9 @@ function Control({ spec, path, id, label, describedBy, invalid }: ControlProps) 
     case "image":
       return <ImageField id={id} label={label} value={typeof raw === "string" ? raw : null} onChange={(v) => set(path, v)} />;
     case "richtext":
-      return <RichTextField {...a11y} value={raw} onChange={(v) => set(path, v)} />;
+      return <RichTextField {...a11y} label={label} images={spec.images} value={raw} onChange={(v) => set(path, v)} />;
+    case "datetime":
+      return <DateTimeInput a11y={a11y} value={typeof raw === "string" ? raw : ""} onChange={(v) => set(path, v)} />;
     case "stringList":
       return <StringList path={path} id={id} label={label} max={spec.max} />;
     case "list":
@@ -780,4 +805,55 @@ function ListInput({ spec, path }: { spec: Extract<FieldSpec, { kind: "list" }>;
       </div>
     </div>
   );
+}
+
+const noSubscribe = () => () => {};
+
+/**
+ * A date and time in the owner's own time zone, stored as an ISO string. It
+ * renders after hydration only, because the server doesn't know the
+ * browser's time zone and the two would disagree.
+ */
+function DateTimeInput({
+  a11y,
+  value,
+  onChange,
+}: {
+  a11y: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
+  value: string;
+  onChange: (iso: string) => void;
+}) {
+  const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const local = inBrowser && value ? toLocalInput(value) : "";
+  const zone = inBrowser ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Input
+        {...a11y}
+        type="datetime-local"
+        className="w-auto"
+        disabled={!inBrowser}
+        value={local}
+        onChange={(e) => {
+          const next = e.target.value;
+          const at = next ? new Date(next) : null;
+          onChange(at && !Number.isNaN(at.getTime()) ? at.toISOString() : "");
+        }}
+      />
+      {value && (
+        <Button type="button" variant="ghost" size="lg" className="h-9" onClick={() => onChange("")}>
+          Clear
+        </Button>
+      )}
+      {zone && <span className="text-xs text-muted-foreground">Your time zone: {zone.replace(/_/g, " ")}</span>}
+    </div>
+  );
+}
+
+/** "2026-12-05T04:30:00.000Z" → "2026-12-05T10:00" in the browser's time zone. */
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

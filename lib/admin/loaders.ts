@@ -6,6 +6,7 @@ import {
   destinations,
   guides,
   journalCategories,
+  journalPosts,
   pages,
   siteSettings,
   trekDestinations,
@@ -20,10 +21,12 @@ import {
   categoryFormSchema,
   destinationFormSchema,
   guideFormSchema,
+  postFormSchema,
   trekFormSchema,
   type CategoryForm,
   type DestinationForm,
   type GuideForm,
+  type PostForm,
   type TrekForm,
 } from "./schemas";
 
@@ -169,4 +172,29 @@ export async function loadCategory(id: string): Promise<Loaded<CategoryForm>> {
   if (!row) return null;
   const value = load(categoryFormSchema, { name: row.name, slug: row.slug }, `category ${row.slug}`);
   return { value, slug: row.slug, status: "published", deleted: false };
+}
+
+export async function loadPost(id: string): Promise<Loaded<PostForm>> {
+  const [row] = await getDb().select().from(journalPosts).where(eq(journalPosts.id, id));
+  if (!row) return null;
+  // A scheduled post whose time has come is live, so the form says Published.
+  const live = row.status === "scheduled" && !!row.publishedAt && row.publishedAt.getTime() <= Date.now();
+  const status = live ? "published" : row.status;
+  const value = load(
+    postFormSchema,
+    {
+      title: row.title,
+      slug: row.slug,
+      status,
+      publishedAt: row.publishedAt?.toISOString() ?? "",
+      categoryId: row.categoryId,
+      authorName: row.authorName ?? "",
+      excerpt: row.excerpt ?? "",
+      coverImageId: row.coverImageId,
+      body: row.body ?? undefined,
+      seo: seoOf(row),
+    },
+    `journal post ${row.slug}`
+  );
+  return { value, slug: row.slug, status, deleted: !!row.deletedAt };
 }

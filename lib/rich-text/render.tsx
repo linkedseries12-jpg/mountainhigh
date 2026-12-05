@@ -1,6 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import type { RichBlock, RichInline, RichMark, RichText } from "./schema";
+import type { RichBlock, RichDoc, RichInline, RichMark } from "./schema";
+
+/** A library photo as a page has loaded it (see getMediaItems). */
+export type RichTextMedia = Record<string, { url: string; alt: string; width: number | null; height: number | null }>;
 
 // Server renderer for rich text. It maps the allowlisted node and mark types
 // (./schema.ts) to React elements and drops anything else, so stored JSON can
@@ -10,7 +14,9 @@ import type { RichBlock, RichInline, RichMark, RichText } from "./schema";
 // for the allowlist, and the public site doesn't need the Tiptap packages.
 
 /** Class names for the elements a document renders, so it can match the surrounding page. */
-export type RichTextClasses = Partial<Record<"p" | "h2" | "h3" | "ul" | "ol" | "li" | "blockquote" | "hr" | "a", string>>;
+export type RichTextClasses = Partial<
+  Record<"p" | "h2" | "h3" | "ul" | "ol" | "li" | "blockquote" | "hr" | "a" | "figure" | "img", string>
+>;
 
 function isInternal(href: string) {
   return href.startsWith("/") && !href.startsWith("//");
@@ -58,7 +64,7 @@ function renderInline(nodes: RichInline[] | undefined, classes: RichTextClasses)
   });
 }
 
-function renderBlock(block: RichBlock, key: number, classes: RichTextClasses): ReactNode {
+function renderBlock(block: RichBlock, key: number, classes: RichTextClasses, media: RichTextMedia): ReactNode {
   switch (block.type) {
     case "paragraph":
       if (!block.content?.length) return null;
@@ -101,12 +107,28 @@ function renderBlock(block: RichBlock, key: number, classes: RichTextClasses): R
       );
     case "horizontalRule":
       return <hr key={key} className={classes.hr} />;
+    case "image": {
+      // A photo that has been deleted, or has no size on record, is left out.
+      const photo = media[block.attrs.mediaId];
+      if (!photo?.width || !photo.height) return null;
+      return (
+        <figure key={key} className={classes.figure}>
+          <Image
+            src={photo.url}
+            alt={photo.alt}
+            width={photo.width}
+            height={photo.height}
+            sizes="(min-width: 768px) 720px, 100vw"
+            className={classes.img}
+          />
+        </figure>
+      );
+    }
     default:
       return null;
   }
 }
 
-/** Renders a validated rich-text document. Pass the document through parseRichText first. */
 /**
  * For rich text inside `.prose-editorial`, which styles paragraphs only
  * (app/globals.css); these match its size and colour.
@@ -120,8 +142,19 @@ export const editorialClasses: RichTextClasses = {
   blockquote: "mt-6 border-l-2 border-ember pl-5 italic",
   hr: "my-10 border-charcoal/10",
   a: "underline underline-offset-2 hover:text-ember transition-colors",
+  figure: "my-8",
+  img: "h-auto w-full rounded-sm",
 };
 
-export function RichTextView({ doc, classes = {} }: { doc: RichText; classes?: RichTextClasses }) {
-  return <>{doc.content.map((block, i) => renderBlock(block, i, classes))}</>;
+/** Renders a validated document. Documents with photos need their `media` (see richTextImageIds). */
+export function RichTextView({
+  doc,
+  classes = {},
+  media = {},
+}: {
+  doc: RichDoc;
+  classes?: RichTextClasses;
+  media?: RichTextMedia;
+}) {
+  return <>{doc.content.map((block, i) => renderBlock(block, i, classes, media))}</>;
 }

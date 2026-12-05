@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, desc, eq, inArray, isNull, lte, ne, notInArray, sql } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { cacheLife, cacheTag } from "next/cache";
+import { draftMode } from "next/headers";
 import type { z } from "zod";
 import { getDb } from "@/db";
 import {
@@ -18,8 +19,8 @@ import {
   trekItineraryDays,
   treks,
 } from "@/db/schema";
-import { parseRichText, richTextToPlain } from "@/lib/rich-text/text";
-import type { RichText } from "@/lib/rich-text/schema";
+import { parseArticle, parseRichText, richTextToPlain } from "@/lib/rich-text/text";
+import type { Article, RichText } from "@/lib/rich-text/schema";
 import { pageSchemas, type PageData, type PageKey } from "./schemas/pages";
 import { siteSettingsSchema, type SiteSettings } from "./schemas/site-settings";
 import { tags } from "./tags";
@@ -28,6 +29,15 @@ import { tags } from "./tags";
 // pages prerender from the database and an admin save refreshes exactly the
 // tags it touched (see ./tags.ts). Only published, non-deleted rows come back.
 // Journal lists use a shorter life so scheduled posts appear within the hour.
+//
+// Previews: the owner can turn on draft mode (app/api/admin/draft). Cached
+// functions then re-run on every request, and the single-item reads below
+// also return drafts and scheduled items, never ones in the Trash.
+
+/** True while the owner is previewing unpublished content. */
+async function previewing(): Promise<boolean> {
+  return (await draftMode()).isEnabled;
+}
 
 export type MediaItem = { id: string; url: string; alt: string; width: number | null; height: number | null };
 
@@ -167,7 +177,7 @@ export async function getDestination(slug: string): Promise<DestinationDetail | 
     .from(destinations)
     .leftJoin(hero, liveMedia(hero, destinations.heroImageId))
     .leftJoin(og, liveMedia(og, destinations.ogImageId))
-    .where(and(eq(destinations.slug, slug), destinationLive));
+    .where(and(eq(destinations.slug, slug), (await previewing()) ? isNull(destinations.deletedAt) : destinationLive));
   return row ?? null;
 }
 
@@ -288,7 +298,8 @@ export async function getTrek(slug: string): Promise<TrekDetail | null> {
   cacheLife("max");
   cacheTag(tags.treks, tags.destinations, tags.media);
   const db = getDb();
-  const [row] = await trekSummaryQuery().where(and(trekLive, eq(treks.slug, slug)));
+  const live = (await previewing()) ? isNull(treks.deletedAt) : trekLive;
+  const [row] = await trekSummaryQuery().where(and(live, eq(treks.slug, slug)));
   if (!row) return null;
   const og = alias(media, "og");
   const [[extra], itinerary, faqs] = await Promise.all([
@@ -363,7 +374,7 @@ export async function listGuides(): Promise<GuideCard[]> {
     })
     .from(guides)
     .leftJoin(photo, liveMedia(photo, guides.photoId))
-    .where(and(eq(guides.status, "published"), isNull(guides.deletedAt)))
+    .where((await previewing()) ? isNull(guides.deletedAt) : and(eq(guides.status, "published"), isNull(guides.deletedAt)))
     .orderBy(asc(guides.sortOrder));
 }
 
@@ -382,7 +393,7 @@ export type PostSummary = {
 };
 
 export type PostDetail = PostSummary & {
-  body: RichText;
+  body: Article;
   authorName: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -418,8 +429,8 @@ function postSummaryQuery() {
 type PostSummaryRow = Awaited<ReturnType<ReturnType<typeof postSummaryQuery>["execute"]>>[number];
 
 function toPost(row: PostSummaryRow): PostSummary {
-  // postLive guarantees a publication date.
-  return { ...row, publishedAt: (row.publishedAt ?? new Date(0)).toISOString() };
+  // postLive guarantees a publication date; an undated draft in preview shows today.
+  return { ...row, publishedAt: (row.publishedAt ?? new Date()).toISOString() };
 }
 
 export async function listPosts(): Promise<PostSummary[]> {
@@ -434,7 +445,8 @@ export async function getPost(slug: string): Promise<PostDetail | null> {
   "use cache";
   cacheLife("hours");
   cacheTag(tags.journal, tags.media);
-  const [row] = await postSummaryQuery().where(and(postLive, eq(journalPosts.slug, slug)));
+  const live = (await previewing()) ? isNull(journalPosts.deletedAt) : postLive;
+  const [row] = await postSummaryQuery().where(and(live, eq(journalPosts.slug, slug)));
   if (!row) return null;
   const og = alias(media, "og");
   const [extra] = await getDb()
@@ -448,7 +460,7 @@ export async function getPost(slug: string): Promise<PostDetail | null> {
     .from(journalPosts)
     .leftJoin(og, liveMedia(og, journalPosts.ogImageId))
     .where(eq(journalPosts.id, row.id));
-  return { ...toPost(row), ...extra, body: parseRichText(extra?.body) };
+  return { ...toPost(row), ...extra, body: parseArticle(extra?.body) };
 }
 
 /** Other posts in the same category, newest first. */

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, Eye, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/admin/ui/badge";
 import { Button } from "@/components/admin/ui/button";
 
@@ -8,7 +8,10 @@ type Props = {
   description?: React.ReactNode;
   back?: { href: string; label: string };
   status?: string;
-  /** Where the page lives on the public site. Shown as "View on site" when it's published. */
+  /**
+   * Where the page lives on the public site: "View on site" when it's
+   * published, "Preview" (the saved draft, through draft mode) when it isn't.
+   */
   viewHref?: string;
   children?: React.ReactNode;
 };
@@ -35,6 +38,14 @@ export function PageHeader({ title, description, back, status, viewHref, childre
           {description && <p className="max-w-prose text-muted-foreground">{description}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {viewHref && isDraft && (
+            <Button asChild variant="outline" size="lg" className="h-10">
+              <a href={`/api/admin/draft?path=${encodeURIComponent(viewHref)}`} target="_blank" rel="noopener">
+                <Eye data-icon="inline-start" aria-hidden />
+                Preview
+              </a>
+            </Button>
+          )}
           {viewHref && !isDraft && (
             <Button asChild variant="outline" size="lg" className="h-10">
               <a href={viewHref} target="_blank" rel="noopener">
@@ -47,7 +58,11 @@ export function PageHeader({ title, description, back, status, viewHref, childre
         </div>
       </div>
       {viewHref && isDraft && (
-        <p className="text-sm text-muted-foreground">This is a draft, so it isn&rsquo;t on the site yet. Set it to Published and save to show it.</p>
+        <p className="text-sm text-muted-foreground">
+          {status === "scheduled"
+            ? "This is scheduled, so it isn’t on the site yet. Preview shows the last saved version."
+            : "This is a draft, so it isn’t on the site yet. Preview shows the last saved version; set it to Published and save to show it."}
+        </p>
       )}
     </div>
   );

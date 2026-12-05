@@ -1,6 +1,6 @@
 # Mountain High CMS: Phase 0 audit and plan
 
-Status: **Phase 3 built** (admin forms for settings, the 11 pages, treks, destinations, guides and journal categories, with reordering and the Trash). Phase 2 is live. Phase 1 (database client, sign-in, the three locks on /admin) is live. Approved with the recommended answers to D1–D11; `ADMIN_EMAILS` is set to the Resend account address from D3.
+Status: **Phase 4 built** (media library with uploads, the Tiptap editor with inline photos, journal posts with scheduling, and previews). Phase 3 (admin forms for settings, the 11 pages, treks, destinations, guides and journal categories, with reordering and the Trash) is live. Phase 2 is live. Phase 1 (database client, sign-in, the three locks on /admin) is live. Approved with the recommended answers to D1–D11; `ADMIN_EMAILS` is set to the Resend account address from D3.
 
 Changes from this plan made during Phase 1:
 - **Driver:** `drizzle-orm/neon-http` instead of the WebSocket Pool. Better Auth's Drizzle adapter runs without transactions on Postgres, and the writes that must be atomic (reordering, the seed) use `db.batch([...])`, which Neon runs as one transaction. HTTP keeps nothing open between requests.
@@ -31,6 +31,14 @@ Changes from this plan made during Phase 3:
 - **Journal categories** are deleted directly (no Trash); their posts keep existing, without a category.
 - **A trashed trek stays in the home carousel's list.** The site skips it while it's in the Trash, and it reappears in place if restored.
 - **Trash** is emptied of items older than 30 days whenever something is moved to the Trash or the Trash page opens.
+
+Changes from this plan made during Phase 4:
+- **Uploads go straight from the browser to Blob** with a token from `/api/admin/upload`. A server action (`registerMedia`) then reads the file's own bytes with `image-size`: anything that isn't a real JPEG, PNG, WebP or AVIF is deleted from Blob and never joins the library. Width and height come from the file, corrected for phone-camera rotation.
+- **Every image needs a description before it can be used.** The picker asks for one when it's missing, and saving a form with an undescribed image is refused with a message on that field.
+- **An image can't go to the Trash while anything uses it.** The library's detail view lists every place it's used (trek and destination photos and galleries, guides, journal covers and bodies, page and settings data) with links. Deleting it for good from the Trash also deletes the file from Blob.
+- **Formatted text has two shapes.** Trek overviews and privacy sections allow headings, lists, quotes, links, bold and italic. Journal posts allow the same plus inline photos from the library. The editor only produces what the schema allows; anything else (pasted styles, code, nested lists, other headings) is dropped as you type.
+- **Scheduling:** a scheduled post needs a future date and goes live by itself once that date passes. The public journal checks dates when its cache refreshes (hourly), and an admin save refreshes it straight away.
+- **Previews** cover treks, destinations, guides and journal posts. Single pages show drafts and scheduled items while preview is on; lists, the sitemap and the home page stay as visitors see them.
 
 ---
 

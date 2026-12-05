@@ -1,11 +1,12 @@
 "use server";
 
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { del } from "@vercel/blob";
 import type { BatchItem } from "drizzle-orm/batch";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { destinations, guides, journalCategories, treks } from "@/db/schema";
+import { destinations, guides, journalCategories, journalPosts, media, treks } from "@/db/schema";
 import { requireOwner } from "@/lib/auth/require-owner";
 import { tags } from "@/lib/content/tags";
 import { purgeExpiredTrash } from "@/lib/admin/data";
@@ -13,22 +14,34 @@ import type { SaveResult } from "@/lib/admin/form/types";
 
 // Ordering, the Trash and permanent deletes, shared by the content types.
 // Journal categories can be reordered but skip the Trash (they're deleted
-// directly, in ./categories.ts).
+// directly, in ./categories.ts). Images go to the Trash through trashMedia
+// (./media.ts), which first checks that nothing uses them.
 
-const trashable = { trek: treks, destination: destinations, guide: guides } as const;
-const sortable = { ...trashable, category: journalCategories } as const;
+const trashable = { trek: treks, destination: destinations, guide: guides, post: journalPosts, media } as const;
+const sortable = { trek: treks, destination: destinations, guide: guides, category: journalCategories } as const;
 
 const tagFor = {
   trek: tags.treks,
   destination: tags.destinations,
   guide: tags.guides,
   category: tags.journal,
+  post: tags.journal,
+  media: tags.media,
 } as const;
 
-const nouns = { trek: "Trek", destination: "Destination", guide: "Guide", category: "Category" } as const;
+const nouns = {
+  trek: "Trek",
+  destination: "Destination",
+  guide: "Guide",
+  category: "Category",
+  post: "Post",
+  media: "Image",
+} as const;
 
 const sortableType = z.enum(["trek", "destination", "guide", "category"]);
-const trashableType = z.enum(["trek", "destination", "guide"]);
+const trashableType = z.enum(["trek", "destination", "guide", "post", "media"]);
+/** What moveToTrash takes; images use trashMedia instead. */
+const plainTrashType = z.enum(["trek", "destination", "guide", "post"]);
 const id = z.uuid();
 
 /** Saves a new order: `ids` in the order they should appear. */
@@ -51,7 +64,7 @@ export async function reorder(type: string, ids: unknown): Promise<SaveResult> {
 
 export async function moveToTrash(type: string, rowId: string): Promise<SaveResult> {
   await requireOwner();
-  const t = trashableType.safeParse(type);
+  const t = plainTrashType.safeParse(type);
   if (!t.success || !id.safeParse(rowId).success) return { ok: false, message: "That item doesn't exist." };
   const table = trashable[t.data];
   const moved = await getDb()
@@ -86,7 +99,18 @@ export async function deleteForever(type: string, rowId: string): Promise<SaveRe
   const t = trashableType.safeParse(type);
   if (!t.success || !id.safeParse(rowId).success) return { ok: false, message: "That item doesn't exist." };
   const table = trashable[t.data];
-  const deleted = await getDb()
+  const db = getDb();
+  if (t.data === "media") {
+    const [gone] = await db
+      .delete(media)
+      .where(and(eq(media.id, rowId), isNotNull(media.deletedAt)))
+      .returning({ url: media.url });
+    if (!gone) return { ok: false, message: "Only items in the Trash can be deleted for good." };
+    await del(gone.url).catch((error) => console.error("[media] couldn't delete blob", gone.url, error));
+    updateTag(tags.media);
+    return { ok: true, message: "Image deleted for good." };
+  }
+  const deleted = await db
     .delete(table)
     .where(and(eq(table.id, rowId), isNotNull(table.deletedAt)))
     .returning({ id: table.id });

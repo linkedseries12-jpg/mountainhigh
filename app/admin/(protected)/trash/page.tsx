@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Suspense } from "react";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { ownerOrLogin } from "@/lib/auth/require-owner";
@@ -10,7 +11,7 @@ import { PageHeader } from "@/components/admin/page-header";
 
 export const metadata: Metadata = { title: "Trash" };
 
-const typeLabel = { trek: "Trek", destination: "Destination", guide: "Guide" } as const;
+const typeLabel = { trek: "Trek", destination: "Destination", guide: "Guide", post: "Journal post", media: "Image" } as const;
 
 export default function TrashPage() {
   return (
@@ -37,6 +38,11 @@ async function Trash() {
             const { daysLeft } = row;
             return (
               <li key={`${row.type}-${row.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                {row.thumb && (
+                  <span className="relative size-12 shrink-0 overflow-hidden rounded-md border bg-muted">
+                    <Image src={row.thumb} alt="" fill sizes="48px" className="object-cover" />
+                  </span>
+                )}
                 <div className="mr-auto grid min-w-0 gap-0.5">
                   <span className="truncate font-medium">{row.title}</span>
                   <span className="text-sm text-muted-foreground">

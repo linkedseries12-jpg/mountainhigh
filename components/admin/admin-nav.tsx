@@ -10,7 +10,9 @@ const links = [
   { href: "/admin/treks", label: "Treks" },
   { href: "/admin/destinations", label: "Destinations" },
   { href: "/admin/guides", label: "Guides" },
+  { href: "/admin/journal", label: "Journal" },
   { href: "/admin/categories", label: "Journal categories" },
+  { href: "/admin/media", label: "Media" },
   { href: "/admin/settings", label: "Settings" },
   { href: "/admin/trash", label: "Trash" },
 ];

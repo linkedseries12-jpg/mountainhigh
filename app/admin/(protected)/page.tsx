@@ -14,6 +14,8 @@ const shortcuts = [
   { href: "/admin/treks", title: "Treks", text: "Add, edit, publish and reorder treks." },
   { href: "/admin/destinations", title: "Destinations", text: "The regions you trek in." },
   { href: "/admin/guides", title: "Guides", text: "The people who walk with your guests." },
+  { href: "/admin/journal", title: "Journal", text: "Write, schedule and publish journal posts." },
+  { href: "/admin/media", title: "Media", text: "Upload photos, describe them and see where each one is used." },
   { href: "/admin/settings", title: "Settings", text: "Contact details, menu, footer and search defaults." },
   { href: "/admin/trash", title: "Trash", text: "Restore anything deleted in the last 30 days." },
 ];

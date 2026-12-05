@@ -89,15 +89,23 @@ const blockquote = z
   .object({ type: z.literal("blockquote"), content: z.array(paragraph).min(1).max(20) })
   .strict();
 
-export const blockSchema = z.discriminatedUnion("type", [
-  paragraph,
-  heading,
-  bulletList,
-  orderedList,
-  blockquote,
-  horizontalRule,
-]);
+/**
+ * A photo from the media library, by id. Its address, size and description
+ * come from the library when the page renders, so a changed description
+ * updates everywhere and a deleted image simply disappears.
+ */
+const image = z
+  .object({ type: z.literal("image"), attrs: z.object({ mediaId: z.uuid() }).strict() })
+  .strict();
 
+const textBlocks = [paragraph, heading, bulletList, orderedList, blockquote, horizontalRule] as const;
+
+export const blockSchema = z.discriminatedUnion("type", [...textBlocks]);
+
+/** Blocks for journal posts, which may also hold photos. */
+export const articleBlockSchema = z.discriminatedUnion("type", [...textBlocks, image]);
+
+/** Formatted text without photos (trek overviews, privacy sections). */
 export const richTextSchema = z
   .object({
     type: z.literal("doc"),
@@ -105,8 +113,22 @@ export const richTextSchema = z
   })
   .strict();
 
+/** Formatted text that may include photos (journal posts). */
+export const articleSchema = z
+  .object({
+    type: z.literal("doc"),
+    content: z.array(articleBlockSchema).max(1000),
+  })
+  .strict();
+
+/** Formatted text without photos. */
 export type RichText = z.infer<typeof richTextSchema>;
-export type RichBlock = z.infer<typeof blockSchema>;
+/** Formatted text that may hold photos. */
+export type Article = z.infer<typeof articleSchema>;
+/** Either kind of document; the renderer and the text helpers accept both. */
+export type RichDoc = RichText | Article;
+export type RichBlock = z.infer<typeof articleBlockSchema>;
+export type RichImage = Extract<RichBlock, { type: "image" }>;
 export type RichInline = z.infer<typeof inline>;
 export type RichMark = z.infer<typeof markSchema>;
 

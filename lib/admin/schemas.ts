@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { group, list, longText, mediaRef, text } from "@/lib/content/schemas/common";
-import { emptyRichText, richTextSchema } from "@/lib/rich-text/schema";
+import { articleSchema, emptyRichText, richTextSchema } from "@/lib/rich-text/schema";
 
-// What the admin forms for treks, destinations, guides and journal categories
-// send. Each schema draws its form (lib/admin/form/spec.ts) and checks the
+// What the admin forms for treks, destinations, guides, journal posts and
+// journal categories send. Each schema draws its form (lib/admin/form/spec.ts) and checks the
 // save on the server. The actions map these shapes onto the database columns.
 
 /** Lowercase words joined by dashes, like "sandakphu-phalut". */
@@ -178,3 +178,49 @@ export const categoryFormSchema = z.object({
 });
 
 export type CategoryForm = z.infer<typeof categoryFormSchema>;
+
+// ------------------------------------------------------------------- journal
+
+export const postStatuses = ["draft", "published", "scheduled"] as const;
+
+export const postFormSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    slug: slugField,
+    status: z.enum(postStatuses).default("draft").meta({
+      title: "Status",
+      description: "Drafts are hidden from the site. A scheduled post goes live by itself at its publish date.",
+    }),
+    publishedAt: z
+      .union([z.literal(""), z.iso.datetime({ offset: true })])
+      .default("")
+      .meta({
+        widget: "datetime",
+        title: "Publish date",
+        description: "Shown on the post. Leave it empty to use the moment you publish.",
+      }),
+    categoryId: z.uuid().nullable().default(null).meta({ widget: "select", source: "categories", title: "Category" }),
+    authorName: text(120).meta({ title: "Author" }),
+    excerpt: text(400).meta({
+      title: "Summary",
+      description: "One or two sentences for the journal list and search results.",
+    }),
+    coverImageId: mediaRef.meta({ title: "Cover photo" }),
+    body: articleSchema.default(emptyRichText).meta({ title: "Post" }),
+    seo: seoForm,
+  })
+  .superRefine((post, ctx) => {
+    if (post.status !== "scheduled") return;
+    if (!post.publishedAt) {
+      ctx.addIssue({ code: "custom", path: ["publishedAt"], message: "Choose when the post should go live." });
+    } else if (Date.parse(post.publishedAt) <= Date.now()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["publishedAt"],
+        message: "A scheduled post needs a date in the future. To publish now, set the status to Published.",
+      });
+    }
+  });
+
+export type PostForm = z.infer<typeof postFormSchema>;
+
